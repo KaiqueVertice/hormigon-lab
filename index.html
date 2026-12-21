@@ -1428,10 +1428,10 @@ let sincRodando=false;
 function sincCert(tudo){if(!GAS||sincRodando)return;sincRodando=true;barra('Procurando certificados no Drive…');
 api('varrerCertificados',tudo?'':(db.varredura||'')).then(r=>{const novos=r.arquivos.filter(a=>{const o=db.obras[a.obraId];const f=o?.folhas?.find(x=>x.arquivo===a.id);return tudo||!f||f.modificado!==a.modificado});
 if(!novos.length){db.varredura=r.agora;save();barra(null);sincRodando=false;return}
-let feitos=0;const total=novos.length;
-const passo=lista=>{barra(`Lendo certificados do Drive… ${feitos}/${total}`);return api('lerCertificados',lista.slice(0,25)).then(res=>{const mud=new Set();res.lidos.forEach(c=>{if(mesclarCert(c))mud.add(c.obraId)});feitos+=res.lidos.length+res.erros.length;save();
-return [...mud].reduce((p,id)=>p.then(()=>sync(id)),Promise.resolve()).then(()=>{render(1);const resto=[...res.faltam,...lista.slice(25)];return resto.length?passo(resto):null})})};
-return passo(novos).then(()=>{db.varredura=r.agora;save();barra(null);sincRodando=false;render(1);toast(`${total} certificado${total>1?'s':''} lido${total>1?'s':''} do Drive`)})}).catch(e=>{barra(null);sincRodando=false;falha(e)})}
+let feitos=0;const total=novos.length;const fila=[...novos];let cadeia=Promise.resolve();barra(`Lendo certificados do Drive… 0/${total}`);
+const trab=()=>{const lote=fila.splice(0,5);if(!lote.length)return Promise.resolve();return api('lerCertificados',lote).then(res=>{const mud=new Set();res.lidos.forEach(c=>{if(mesclarCert(c))mud.add(c.obraId)});feitos+=res.lidos.length+res.erros.length;fila.push(...res.faltam);save();barra(`Lendo certificados do Drive… ${Math.min(feitos,total)}/${total}`);
+cadeia=[...mud].reduce((p,id)=>p.then(()=>sync(id)).catch(()=>{}),cadeia);if(mud.size)render(1);return trab()})};
+return Promise.all([trab(),trab(),trab(),trab()]).then(()=>cadeia).then(()=>{db.varredura=r.agora;save();barra(null);sincRodando=false;render(1);toast(`${total} certificado${total>1?'s':''} lido${total>1?'s':''} do Drive`)})}).catch(e=>{barra(null);sincRodando=false;falha(e)})}
 function mesclarCert(c){if(!c.linhas||!c.linhas.length)return false;let o=db.obras[c.obraId];
 if(!o){o=vazio();for(const [k,v] of Object.entries(c.campos||{}))if(v!==''&&v!=null&&!(Array.isArray(v)&&!v.length))o[k]=v;db.obras[c.obraId]=o}
 o.folhas=o.folhas||[];o.mold=o.mold||[];
@@ -3058,7 +3058,7 @@ function telaEntrar(msg,modo,email){carregando(false);const md=$('#modal');const
   <div style="display:flex;gap:12px;align-items:center;margin-bottom:14px"><img src="icons/icon-192.png" onerror="this.style.display='none'" width="48" height="48" style="border-radius:12px" alt=""><div><h3 style="margin:0">Hormigon Lab</h3><div class="note" style="margin:0">${prim?'Primeiro acesso: crie sua senha':'Entre com sua conta'}</div></div></div>
   <div class="form">
    <label>E-mail<input id="lg-email" type="email" autocomplete="username" inputmode="email" value="${esc(email||localStorage.getItem(K+'-email')||'')}"></label>
-   ${prim?`<label>${'Código de instalação ou senha provisória'}<input id="lg-cod" type="password" autocomplete="off"></label>
+   ${prim?`<label>${'Código de instalação ou senha provisória'}<input id="lg-cod" type="text" inputmode="numeric" autocomplete="one-time-code" autocapitalize="off" spellcheck="false"></label>
    <label>Nova senha (mínimo 6)<input id="lg-nova" type="password" autocomplete="new-password"></label>
    <label>Repita a nova senha<input id="lg-nova2" type="password" autocomplete="new-password"></label>`
    :`<label>Senha<input id="lg-senha" type="password" autocomplete="current-password"></label>`}
@@ -3071,7 +3071,7 @@ function telaEntrar(msg,modo,email){carregando(false);const md=$('#modal');const
   const ir=async()=>{const em=$('#lg-email').value.trim().toLowerCase();if(!em)return;try{localStorage.setItem(K+'-email',em)}catch(e){}
     carregando(true,'Entrando…');
     try{let r;if(prim){const n1=$('#lg-nova').value,n2=$('#lg-nova2').value;if(n1!==n2){telaEntrar('As senhas novas não são iguais.','primeiro',em);return}
-        r=await chamarSemSessao('primeiroAcesso',[em,$('#lg-cod').value,n1])}
+        r=await chamarSemSessao('primeiroAcesso',[em,$('#lg-cod').value.trim(),n1])}
       else r=await chamarSemSessao('entrar',[em,$('#lg-senha').value]);
       PIN=r.token;try{localStorage.setItem(K+'-pin',PIN)}catch(e){}setEU(r);md.innerHTML='';carregando(false);
       if(EU.trocarSenha){telaSenhaNova();return}baixar(false)}
@@ -3298,7 +3298,7 @@ if(!GAS){const b=document.createElement('div');b.textContent='MODO TESTE · o qu
 }
 </script>
 <script>/* ---- app instalado: registro, botão "Instalar" e aviso de versão nova ---- */
-(function(){const VER='2026.12.21-1';window.HL_VER=VER;
+(function(){const VER='2026.12.21-2';window.HL_VER=VER;
  const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
  if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(reg=>{
    reg.addEventListener('updatefound',()=>{const n=reg.installing;n&&n.addEventListener('statechange',()=>{if(n.state==='activated'&&navigator.serviceWorker.controller)avisoNovo()})})}).catch(()=>{})}
