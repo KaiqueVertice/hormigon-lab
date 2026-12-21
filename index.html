@@ -1424,14 +1424,16 @@ function carregando(on,txt){let el=$('#loading');if(!on){el?.remove();return}if(
 function sync(id){const o=ob(id);save();return api('salvarObra',id,o).then(r=>{if(r.conflito){db.obras[id]=r.obra;save();render(1);toast('Outra pessoa mexeu nesta obra. Recarreguei: confira e refaça a última ação.');return false}o.rev=r.rev;save();return true}).catch(e=>{falha(e);return false})}
 function baixar(forcar){carregando(true,forcar?'Atualizando do Drive…':'Abrindo o app…');api('carregar',!!forcar).then(r=>{const vr=db.varredura;db=r;db.varredura=vr;save();pronto=true;carregando(false);render(1);if(forcar)toast('Lista atualizada do Drive');sincCert(false)}).catch(falha)}
 function barra(t){let b=$('#sinc');if(!t){b?.remove();return}if(!b){b=document.createElement('div');b.id='sinc';b.className='sinc';document.body.appendChild(b)}b.innerHTML=`<span class="spin2"></span>${esc(t)}`}
-let sincRodando=false;
-function sincCert(tudo){if(!GAS||sincRodando)return;let forca=false;try{forca=localStorage.getItem(K+'-relerVer')!=='2'}catch(e){}sincRodando=true;barra('Procurando certificados no Drive…');
+let sincRodando=false;let ultSinc=0;
+function sincCert(tudo,quieto){if(!GAS||sincRodando)return;let forca=false;try{forca=localStorage.getItem(K+'-relerVer')!=='2'}catch(e){}sincRodando=true;ultSinc=Date.now();if(!quieto)barra('Procurando certificados no Drive…');
 api('varrerCertificados',tudo||forca?'':(db.varredura||'')).then(r=>{const novos=r.arquivos.filter(a=>{const o=db.obras[a.obraId];const f=o?.folhas?.find(x=>x.arquivo===a.id);return tudo||!f||f.modificado!==a.modificado||(forca&&f.fck===undefined)});
 if(!novos.length){db.varredura=r.agora;if(forca)try{localStorage.setItem(K+'-relerVer','2')}catch(e){}save();barra(null);sincRodando=false;return}
 let feitos=0;const total=novos.length;const fila=[...novos];let cadeia=Promise.resolve();barra(`Lendo certificados do Drive… 0/${total}`);
 const trab=()=>{const lote=fila.splice(0,5);if(!lote.length)return Promise.resolve();return api('lerCertificados',lote).then(res=>{const mud=new Set();res.lidos.forEach(c=>{if(mesclarCert(c))mud.add(c.obraId)});feitos+=res.lidos.length+res.erros.length;fila.push(...res.faltam);save();barra(`Lendo certificados do Drive… ${Math.min(feitos,total)}/${total}`);
 cadeia=[...mud].reduce((p,id)=>p.then(()=>sync(id)).catch(()=>{}),cadeia);if(mud.size)render(1);return trab()})};
-return Promise.all([trab(),trab(),trab(),trab()]).then(()=>cadeia).then(()=>{db.varredura=r.agora;if(forca)try{localStorage.setItem(K+'-relerVer','2')}catch(e){}save();barra(null);sincRodando=false;render(1);toast(`${total} certificado${total>1?'s':''} lido${total>1?'s':''} do Drive`)})}).catch(e=>{barra(null);sincRodando=false;falha(e)})}
+return Promise.all([trab(),trab(),trab(),trab()]).then(()=>cadeia).then(()=>{db.varredura=r.agora;if(forca)try{localStorage.setItem(K+'-relerVer','2')}catch(e){}save();barra(null);sincRodando=false;render(1);toast(`${total} certificado${total>1?'s':''} lido${total>1?'s':''} do Drive`)})}).catch(e=>{barra(null);sincRodando=false;if(!quieto||/SESSAO|PIN/.test(String(e&&e.message||e)))falha(e)})}
+setInterval(()=>{if(GAS&&pronto&&!document.hidden)sincCert(false,true)},90000);
+document.addEventListener('visibilitychange',()=>{if(GAS&&pronto&&!document.hidden&&Date.now()-ultSinc>20000)sincCert(false,true)});
 function mesclarCert(c){if(!c.linhas||!c.linhas.length)return false;let o=db.obras[c.obraId];
 if(!o){o=vazio();for(const [k,v] of Object.entries(c.campos||{}))if(v!==''&&v!=null&&!(Array.isArray(v)&&!v.length))o[k]=v;db.obras[c.obraId]=o}
 o.folhas=o.folhas||[];o.mold=o.mold||[];
@@ -3315,7 +3317,7 @@ if(!GAS){const b=document.createElement('div');b.textContent='MODO TESTE · o qu
 }
 </script>
 <script>/* ---- app instalado: registro, botão "Instalar" e aviso de versão nova ---- */
-(function(){const VER='2026.12.21-3';window.HL_VER=VER;
+(function(){const VER='2026.12.21-4';window.HL_VER=VER;
  const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
  if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(reg=>{
    reg.addEventListener('updatefound',()=>{const n=reg.installing;n&&n.addEventListener('statechange',()=>{if(n.state==='activated'&&navigator.serviceWorker.controller)avisoNovo()})})}).catch(()=>{})}
