@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" width="180" height="180">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a51b1"/><stop offset="1" stop-color="#162e73"/></linearGradient>
+<clipPath id="tras"><rect x="0" y="0" width="180" height="96"/></clipPath>
+<clipPath id="frente"><rect x="0" y="96" width="180" height="84"/></clipPath>
+</defs>
+<rect width="180" height="180" fill="url(#bg)"/>
+<g fill="#fff">
+<path d="M47.5,46 L47.5,134.5 Q47.5,137.5 50.5,137.5 L72.5,137.5 Q75.5,137.5 75.5,134.5 L75.5,46 Z"/>
+<path d="M104,46 L104,134.5 Q104,137.5 107,137.5 L129,137.5 Q132,137.5 132,134.5 L132,46 Z"/>
+<rect x="75" y="84" width="29.5" height="18.5"/>
+</g>
+<ellipse cx="61.5" cy="46" rx="14" ry="4.6" fill="#cfdcf6"/>
+<ellipse cx="118" cy="46" rx="14" ry="4.6" fill="#cfdcf6"/>
+<g transform="rotate(-12 90 96)"><ellipse cx="90" cy="96" rx="80.5" ry="26" fill="none" stroke="#7d9be0" stroke-width="9.5"/></g>
+<clipPath id="topoDir"><rect x="100" y="40" width="40" height="37"/></clipPath>
+<g clip-path="url(#topoDir)"><path fill="#fff" d="M104,46 L104,134.5 Q104,137.5 107,137.5 L129,137.5 Q132,137.5 132,134.5 L132,46 Z"/><ellipse cx="118" cy="46" rx="14" ry="4.6" fill="#cfdcf6"/></g>
+<rect x="138" y="17" width="11.5" height="11" rx="2.2" fill="#7d9be0"/>
+<rect x="153.3" y="17" width="11.5" height="11" rx="2.2" fill="#fff"/>
+<rect x="153.3" y="32.5" width="11.5" height="11" rx="2.2" fill="#7d9be0"/>
+</svg>
