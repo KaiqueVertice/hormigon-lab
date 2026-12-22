@@ -1426,8 +1426,8 @@ const SQ={};
 function sync(id){const q=SQ[id]||(SQ[id]={run:null,de:false});if(q.run){q.de=true;return q.run}
   q.run=(async()=>{let ok=true;do{q.de=false;const o=ob(id);if(!o)break;save();
       try{const r=await api('salvarObra',id,Object.assign({},o,{dev:DEV,quem:EU&&EU.nome||''}));
-        if(r.conflito){db.obras[id]=r.obra;save();render(1);toast(`${r.quem?r.quem:'Outra pessoa'} mexeu nesta obra agora há pouco. Recarreguei: confira e refaça a última ação.`);ok=false;break}
-        o.rev=r.rev;save()}catch(e){falha(e);ok=false;break}}while(q.de);q.run=null;return ok})();return q.run}
+        if(r.conflito){if((q.n=(q.n||0)+1)>4){q.n=0;toast('Não consegui salvar agora. Tente de novo em instantes.');ok=false;break}const o2=ob(id);if(o2){o2.rev=r.obra&&r.obra.rev||0;q.de=true;const nm=r.quem||'';if(nm&&nm!==(EU&&EU.nome||'')&&!q.av){q.av=1;toast(`${nm} também mexeu nesta obra. Mantive o que você fez.`)}}continue}
+        q.n=0;o.rev=r.rev;save()}catch(e){falha(e);ok=false;break}}while(q.de);q.run=null;return ok})();return q.run}
 function baixar(forcar){carregando(true,forcar?'Atualizando do Drive…':'Abrindo o app…');api('carregar',!!forcar).then(r=>{const vr=db.varredura;db=r;db.varredura=vr;save();pronto=true;carregando(false);render(1);if(forcar)toast('Lista atualizada do Drive');sincCert(false)}).catch(falha)}
 function barra(t){let b=$('#sinc');if(!t){b?.remove();return}if(!b){b=document.createElement('div');b.id='sinc';b.className='sinc';document.body.appendChild(b)}b.innerHTML=`<span class="spin2"></span>${esc(t)}`}
 let sincRodando=false;let ultSinc=0;
@@ -3473,7 +3473,7 @@ if(!GAS){const b=document.createElement('div');b.textContent='MODO TESTE · o qu
 }
 </script>
 <script>/* ---- app instalado: registro, botão "Instalar" e aviso de versão nova ---- */
-(function(){const VER='2026.12.21-16';window.HL_VER=VER;
+(function(){const VER='2026.12.21-17';window.HL_VER=VER;
  const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
  if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(reg=>{
    reg.addEventListener('updatefound',()=>{const n=reg.installing;n&&n.addEventListener('statechange',()=>{if(n.state==='activated'&&navigator.serviceWorker.controller)avisoNovo()})})}).catch(()=>{})}
