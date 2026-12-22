@@ -1868,12 +1868,12 @@ const fora=todos&&todos.fit&&val.length>=4?pts.map((x,i)=>x.ok&&Math.abs(todos.a
 return{pts,val,fit,fora}}
 
 function gmaxBox(r,a,x){x=x||{};const pe=a?procEf(a):null;const f=otPlan(r,pe);const n=(r.val||[]).length;
-  const L=[['Energia',(pe&&pe.energia)||'Normal'],['Pontos ensaiados',n?(pe&&pe.deCBR?n+' (corpos de prova do CBR)':String(n)):null],['Material',a&&a.tipo],['Origem',a&&a.origem],['Data',a&&a.data?dbr(a.data):null],
+  const L=[['Energia',(pe&&pe.energia)||'Normal'],['Pontos ensaiados',n?(pe&&pe.deCBR?(()=>{const ce=(pe.pontos||[]).filter(x=>x.extra==null).length;const ex=n-ce;return ex>0?`${n} (${ce} CPs do CBR + ${ex} batido${ex>1?'s':''} depois)`:n+' (corpos de prova do CBR)'})():String(n)):null],['Material',a&&a.tipo],['Origem',a&&a.origem],['Data',a&&a.data?dbr(a.data):null],
     ...(x.cbr!==undefined?[['CBR',ok_(x.cbr)?f2(x.cbr,1)+'%':'–'],['Expansão',ok_(x.exp)?f2(x.exp,2)+'%':'–']]:[])].filter(z=>z[1]);
   return `<div class="resumo"><div class="rs-t">Resumo do ensaio</div><div class="rs-big"><div><span>Massa específica aparente máxima seca</span><b>${f?f3(f.g):'–'}<small> g/cm³</small></b></div><div><span>Umidade ótima</span><b>${f?f2(f.w,1):'–'}<small> %</small></b></div></div>
    ${!f?'<p class="rs-n">Aparece quando tiver pelo menos 3 pontos com pesagem.</p>':f.fit===false?'<p class="rs-n" style="color:#ffd27a">A curva não fechou um pico: confira os pontos ou bata mais um.</p>':''}
    <div class="rs-l">${L.map(([k,v])=>`<div><span>${k}</span><b>${esc(String(v))}</b></div>`).join('')}</div>
-   ${f&&f.plan?`<p class="rs-n">Como na planilha do CBR: umidade e massa específica do CP 2 (o da ótima).${r.fit?` Pela curva dos 3 CPs: ${f3(r.fit.g)} g/cm³ e ${f2(r.fit.w,1)}%.`:''}</p>`:''}<p class="rs-n">Massa específica máxima seca e umidade ótima: as referências do ensaio de densidade (grau de compactação).</p></div>`}
+   ${f&&f.plan?`<p class="rs-n">Como na planilha do CBR: umidade e massa específica do CP 2 (o da ótima).${r.fit?` Pela curva de todos os pontos: ${f3(r.fit.g)} g/cm³ e ${f2(r.fit.w,1)}%.`:''}</p>`:''}<p class="rs-n">Massa específica máxima seca e umidade ótima: as referências do ensaio de densidade (grau de compactação).</p></div>`}
 (()=>{const st=document.createElement('style');st.textContent='.resumo{background:linear-gradient(135deg,#2a51b1,#162e73);color:#fff;border-radius:18px;padding:14px;margin:0 0 12px;box-shadow:0 4px 14px rgba(22,46,115,.25)}.rs-t{font-weight:800;font-size:13px;letter-spacing:.6px;text-transform:uppercase;opacity:.85;margin-bottom:8px}.rs-big{display:grid;grid-template-columns:1.35fr 1fr;gap:10px}.rs-big>div{background:rgba(255,255,255,.1);border-radius:14px;padding:10px 12px}.rs-big span{display:block;font-size:13px;font-weight:700;opacity:.9}.rs-big b{display:block;font-size:38px;font-weight:800;line-height:1.1;margin-top:2px}.rs-big small{font-size:16px;font-weight:700;opacity:.9}.rs-l{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px 12px;margin-top:10px}.rs-l span{display:block;font-size:12px;opacity:.8}.rs-l b{font-size:15px}.rs-n{font-size:12.5px;opacity:.9;margin:10px 0 0}@media(max-width:420px){.rs-big b{font-size:30px}}';document.head.appendChild(st)})();
 function higCBR(h){h=h||{};return [1,2].map(k=>({cap:h['hc'+k]||'',pbu:nz(h['hu'+k]),pbs:nz(h['hs'+k]),tara:nz(h['ht'+k])}))}
 function wHigCBR(h){const L=higCBR(h).filter(c=>ok_(c.pbu)&&ok_(c.pbs)).map(c=>{const t=ok_(c.tara)?c.tara:0;return (c.pbu-c.pbs)/(c.pbs-t)*100}).filter(ok_);return L.length?L.reduce((x,y)=>x+y,0)/L.length:NaN}
@@ -1883,8 +1883,13 @@ function higroHTML(a,fit){const h=(a.cbr&&a.cbr.higro)||{};const w=wHigCBR(h);if
   return `<div class="duo2 tri"><div><span>Umidade higroscópica</span><b>${f2(w,2)}%</b></div><div><span>Peso seco (de ${f2(M,0)} g)</span><b>${f2(seco,0)} g</b></div><div><span>Água já no solo</span><b>${f2(ag,0)} g</b></div></div>
    ${alvos.length?alvos.map(t=>{const add=seco*(t.w-w)/100;return `<div class="agua-row"><span><b>${f2(t.w,1)}%</b> (${t.r})</span><span>${add>0?`some <b>${f2(Math.round(add/5)*5,0)} ml</b> de água`:'secar a amostra'}</span><span class="badge">por CP</span></div>`}).join('')+'<p class="note" style="margin-bottom:0">Água a somar = peso seco × (umidade alvo − higroscópica). Ótima pela curva desta amostra.</p>':'<p class="note" style="margin-bottom:0">Com o Proctor (ou 3 CPs com cápsula), o app mostra a água de cada corpo de prova.</p>'}`}
 function procEf(a){const p=a&&a.proctor;if(p&&(p.pontos||[]).length&&calcProctor(p).val.length)return p;const cps=(a&&a.cbr&&a.cbr.cps)||[];
-  const pts=cps.map(c=>moldeCP(c,p)).filter(m=>ok_(nz(m.pcs))&&ok_(nz(m.cu))&&ok_(nz(m.cs)));
-  if(!pts.length)return p||{};return {energia:(a.cbr&&a.cbr.energia)||(p&&p.energia)||'Normal',cil:'',pc:'',vol:'',pontos:pts.map(m=>({cap:m.cap||'',cil:m.cil||'',pc:m.pc,vol:m.vol,pcs:m.pcs,cu:m.cu,cs:m.cs,tara:m.tara})),deCBR:true}}
+  const okM=m=>ok_(nz(m.pcs))&&ok_(nz(m.cu))&&ok_(nz(m.cs));
+  const pts=cps.map((c,i)=>Object.assign({},moldeCP(c,p),{cpi:i,col:cps.length===3?i+1:undefined})).filter(okM);
+  if(!pts.length)return p||{};
+  if(cps.length===3){const ex=(a.cbr.extra||[]);[[0,0],[1,4]].forEach(([k,col])=>{const e=ex[k];if(!e)return;const m=extraMolde(e);if(okM(m)){m.col=col;m.extra=k;if(col===0)pts.unshift(m);else pts.push(m)}})}
+  return {energia:(a.cbr&&a.cbr.energia)||(p&&p.energia)||'Normal',cil:'',pc:'',vol:'',pontos:pts.map(m=>({cap:m.cap||'',cil:m.cil||'',pc:m.pc,vol:m.vol,pcs:m.pcs,cu:m.cu,cs:m.cs,tara:m.tara,col:m.col,cpi:m.cpi,extra:m.extra})),deCBR:true}}
+function extraMolde(e){const L=(typeof EQUIP!=='undefined'&&EQUIP.cbr)||[];const m=L.find(x=>String(x.n).trim()===String(e.cil||'').trim())||{};const t=tCapX(e.cap,e.tara);
+  return {cap:e.cap||'',cil:e.cil||'',pc:ok_(nz(e.pc))?e.pc:(m.peso||''),vol:ok_(nz(e.vol))?e.vol:(m.vol||''),pcs:e.pcs,cu:e.cu,cs:e.cs,tara:ok_(t)?String(t).replace('.',','):''}}
 function moldeCP(c,pr){if(ok_(nz(c.pcs)))return c;const k=parseInt(c.ponto,10);const p=k&&pr&&pr.pontos&&pr.pontos[k-1];return p&&ok_(nz(p.pcs))?{pc:p.pc||pr.pc,vol:p.vol||pr.vol,cil:p.cil||pr.cil,pcs:p.pcs,cu:p.cu,cs:p.cs,tara:p.tara,cap:p.cap}:c}
 function calcCBRcp(c,cb,pr){const m=moldeCP(c,pr);
 const gh=(nz(m.pcs)-nz(m.pc))/nz(m.vol),w=wCap(m.cu,m.cs,m.tara),gd=gh/(1+w/100);
@@ -1899,7 +1904,7 @@ const cbr=ok_(c1)||ok_(c2)?Math.max(ok_(c1)?c1:-1,ok_(c2)?c2:-1):NaN;
 return{gd,w,exp,dl,x0,sug,p254,p508,c1,c2,cbr,pts,m}}
 function cbrFinal(c,rs,fit){const k=parseInt(c?.rep,10);if(k&&rs[k-1])return rs[k-1].cbr;if(c&&c.rep==='ot')return cbrNaOtima(rs,fit);return rs[0]?rs[0].cbr:NaN}
 function expPlan(c,rs,fit){const k=parseInt(c?.rep,10);if(k&&rs[k-1])return rs[k-1].exp;if(rs.length===3&&ok_(rs[1].exp))return rs[1].exp;const e=rs.filter(x=>ok_(x.exp));if(!e.length)return NaN;return (fit?e.reduce((p,q)=>Math.abs(q.w-fit.w)<Math.abs(p.w-fit.w)?q:p,e[0]):e[0]).exp}
-function otPlan(r,pe){if(pe&&pe.deCBR&&r.pts&&r.pts.length===3&&r.pts[1].ok)return {w:r.pts[1].w,g:r.pts[1].gd,plan:true};return r.fit}
+function otPlan(r,pe){if(pe&&pe.deCBR&&r.pts){const k=(pe.pontos||[]).findIndex(x=>x.cpi===1&&x.col===2);if(k>=0&&r.pts[k]&&r.pts[k].ok)return {w:r.pts[k].w,g:r.pts[k].gd,plan:true}}return r.fit}
 function cbrNaOtima(rs,fit){const v=rs.filter(r=>ok_(r.cbr)&&ok_(r.w)).sort((a,b)=>a.w-b.w);if(!v.length)return NaN;if(!fit||v.length===1)return v.reduce((a,r)=>!fit||Math.abs(r.w-fit.w)<Math.abs(a.w-fit.w)?r:a,v[0]).cbr;
 for(let i=0;i<v.length-1;i++)if(fit.w>=v[i].w&&fit.w<=v[i+1].w)return v[i].cbr+(v[i+1].cbr-v[i].cbr)*(fit.w-v[i].w)/(v[i+1].w-v[i].w);
 return v.reduce((a,r)=>Math.abs(r.w-fit.w)<Math.abs(a.w-fit.w)?r:a,v[0]).cbr}
@@ -1982,7 +1987,7 @@ let h=`<div class="form">${txt('nome','Amostra',a)}${txt('origem','Origem (estac
 if(aba==='proctor')h+=abaProctor(a);if(aba==='cbr')h+=abaCBR(a);if(aba==='lim')h+=abaLim(a);if(aba==='gran')h+=abaGran(a);
 return h+'<button class="btn full" data-am-del style="margin-top:22px;color:var(--bad)">Excluir esta amostra</button>'}
 
-function abaProctor(a){{const pe=procEf(a);if(pe.deCBR){const r=calcProctor(pe);
+function abaProctor(a){{const pe=procEf(a);if(pe.deCBR&&((a.cbr&&a.cbr.cps)||[]).length===3)return abaProctorCBR(a,pe);if(pe.deCBR){const r=calcProctor(pe);
   return `<div class="card" style="padding:14px"><p style="margin:0 0 8px"><b>Este Proctor já sai do CBR desta amostra.</b> Os ${pe.pontos.length} corpos de prova do CBR (pesos do molde e cápsulas) formam a curva de compactação, como na planilha. Não precisa bater nem lançar de novo.</p>
    ${gmaxBox(r,a)}
    <div class="fig2">${grafProctor(r)}</div>${r.pts.map((x,i)=>`<div class="pt-res"><span>CP ${i+1}</span>${x.ok?`<span>w ${f2(x.w,1)}%</span><span>γd ${f3(x.gd)}</span>`:'<span style="color:var(--bad)">confira as pesagens</span><span></span>'}</div>`).join('')}
@@ -2021,6 +2026,39 @@ const fim=e=>{if(!dr)return;const t=alvoDr(e.clientY);const d0=dr;dr=null;d0.m.c
 document.addEventListener('pointerup',fim);document.addEventListener('pointercancel',fim);
 function alvoDr(y){let best=null;document.querySelectorAll(`[data-drag="${dr?dr.path:''}"]`).forEach(x=>{if(x===(dr&&dr.m))return;const r=x.getBoundingClientRect();if(y>=r.top&&y<=r.bottom)best=x});return best}
 })();
+
+function tCapX(cap,tara){const t=nz(tara);if(ok_(t))return t;if(!cap)return NaN;const c=eqAchar((typeof EQUIP!=='undefined'&&EQUIP.caps)||[],cap);return c?nz(c.tara):NaN}
+/* Proctor que sai do CBR: pontos 2, 3 e 4 = CPs do CBR; pontos 1 e 5 o laboratório bate depois, com o peso previsto pela curva */
+function prevExtra(a,k,sem){const c=a.cbr;const rs=c.cps.map(cp=>calcCBRcp(cp,c,a.proctor));const base={pontos:c.cps.map(cp=>moldeCP(cp,a.proctor))};const r=calcProctor(base);const f=r.fit;
+  const w=rs.map(x=>x.w);if(!f||!w.every(ok_))return null;let d=(w[2]-w[0])/2;if(!ok_(d)||d<1.5)d=2;if(d>3)d=3;
+  const alvo=k===0?w[0]-d:w[2]+d;const gs=rs.map(x=>x.gd);const gd=k===0?gs[0]-(gs[1]-gs[0])/(w[1]-w[0])*(w[0]-alvo):gs[2]+(gs[2]-gs[1])/(w[2]-w[1])*(alvo-w[2]);const e=(c.extra||[])[k]||{};
+  const o0=(k===1&&!sem)?prevExtra(a,0,1):null;const L=(EQUIP.cbr||[]);const usados=[...c.cps.map(x=>String(x.cil||'').trim()),...(c.extra||[]).map(x=>String((x||{}).cil||'').trim()),...(o0?[String(o0.cil)]:[])];
+  let m=L.find(x=>String(x.n).trim()===String(e.cil||'').trim());const sug=!m;if(!m)m=L.find(x=>!usados.includes(String(x.n).trim())&&ok_(nz(x.peso)))||L[0]||{};
+  const pc=ok_(nz(e.pc))?nz(e.pc):nz(m.peso),V=ok_(nz(e.vol))?nz(e.vol):nz(m.vol);const pcs=pc+gd*(1+alvo/100)*V;
+  const capsU=[...c.cps.map(x=>String(x.cap||'').trim()),...(c.extra||[]).map(x=>String((x||{}).cap||'').trim()),String((c.higro||{}).hc1||''),String((c.higro||{}).hc2||''),...(o0?[String(o0.cap)]:[])];
+  let cap=String(e.cap||'').trim(),tara=tCapX(cap,e.tara),capSug=false;if(!cap||!ok_(tara)){const cc=(EQUIP.caps||[]).find(x=>!capsU.includes(String(x.n).trim())&&ok_(nz(x.tara)));if(cc&&!cap){cap=String(cc.n);tara=nz(cc.tara);capSug=true}}
+  const secos=c.cps.map(cp=>{const mm=moldeCP(cp,a.proctor);return nz(mm.cs)-tCapX(mm.cap,mm.tara)}).filter(x=>ok_(x)&&x>5);const S=secos.length?secos.reduce((x,y)=>x+y,0)/secos.length:40;
+  const wh=ok_(wHigCBR(c.higro||{}))?wHigCBR(c.higro||{}):NaN;const M=nz((c.higro||{}).massa)||6000;
+  const ps=ok_(wh)?M/(1+wh/100):M/(1+w[k===0?0:2]/100);const agua=ok_(wh)?ps*(alvo-wh)/100:ps*d/100;
+  return {alvo,gd,cil:m.n||'',sug,pcs,cap,tara,capSug,S,cu:ok_(tara)?tara+S*(1+alvo/100):NaN,cs:ok_(tara)?tara+S:NaN,agua,temHig:ok_(wh),d,M}}
+function prevExtraHTML(a,k){const p=prevExtra(a,k);if(!p)return '<p class="note" style="margin:0">A previsão aparece quando os 3 CPs do CBR tiverem as pesagens.</p>';const g=n=>f2(n,2);
+  return `<div class="prevx"><div><span>Umidade a mirar</span><b>~${f2(p.alvo,1)}%</b></div><div><span>Molde + solo úmido${p.cil?` (cilindro ${esc(String(p.cil))})`:''}</span><b>≈ ${f2(Math.round(p.pcs/5)*5,0)} g</b></div>
+  <div><span>Cápsula ${esc(String(p.cap||''))}${ok_(p.tara)?` (tara ${f2(p.tara,1)})`:''} + solo úmido</span><b>≈ ${ok_(p.cu)?g(p.cu):'–'} g</b></div><div><span>Cápsula + solo seco (dia seguinte)</span><b>≈ ${ok_(p.cs)?g(p.cs):'–'} g</b></div>
+  <div class="w"><span>Água</span><b style="font-size:14px">${p.temHig?`~${f2(Math.round(p.agua/5)*5,0)} ml nos ${f2(p.M,0)} g de solo seco ao ar`:k===0?`~${f2(Math.round(p.agua/5)*5,0)} ml a menos que no CP 1`:`~${f2(Math.round(p.agua/5)*5,0)} ml a mais que no CP 3`}</b></div></div>
+  <p class="note" style="margin:6px 0 0">Previsão pela tendência dos CPs vizinhos (γd ~${f3(p.gd)}), com ~${f2(p.S,0)} g de solo seco na cápsula como nos CPs.${p.sug?' Cilindro livre sugerido; troque se for usar outro.':''}${p.capSug?' Cápsula livre sugerida.':''} É só referência: lance o que pesar de verdade.</p>`}
+function abaProctorCBR(a,pe){if(!a.cbr.extra||!Array.isArray(a.cbr.extra))a.cbr.extra=[{},{}];const r=calcProctor(pe);
+  const res=i=>{const k=pe.pontos.findIndex(x=>x.col===i);const x=k>=0?r.pts[k]:null;return x&&x.ok?`<span>w ${f2(x.w,1)}%</span><span>γd ${f3(x.gd)}</span>`:''};
+  const ext=(k,num)=>{const e=a.cbr.extra[k]||{};const b=`cbr.extra.${k}`;const tem=ok_(nz(e.pcs))&&ok_(nz(e.cs));
+    return `<div class="mold"><div class="mold-h"><div style="flex:1"><b>Ponto ${num}</b><small>${k===0?'lado seco: bater depois, com menos água que o CP 1':'lado úmido: bater depois, com mais água que o CP 3'}</small></div>${tem?`<span class="pt-res" style="border:0;padding:0">${res(k===0?0:4)}</span>`:'<span class="badge">a bater</span>'}</div>
+    <div style="padding:12px 14px" id="pvx${k}">${prevExtraHTML(a,k)}</div>
+    <div class="form" style="padding:0 14px 12px">${inp(b+'.cil','Cilindro nº',a)}${inp(b+'.pcs','Molde + solo úmido (g)',a)}${inp(b+'.cap','Cápsula nº',a)}${inp(b+'.cu','Cápsula + solo úmido (g)',a)}${inp(b+'.cs','Cápsula + solo seco (g)',a)}</div></div>`};
+  const cpRow=i=>{const k=pe.pontos.findIndex(x=>x.col===i+1);const x=k>=0?r.pts[k]:null;return `<div class="pt-res"><span>Ponto ${i+2} = CP ${i+1} do CBR</span>${x&&x.ok?`<span>w ${f2(x.w,1)}%</span><span>γd ${f3(x.gd)}</span>`:'<span style="color:var(--mute)">aguardando pesagem no CBR</span><span></span>'}</div>`};
+  resAtual=()=>{[0,1].forEach(k=>{const el=document.getElementById('pvx'+k);if(el)el.innerHTML=prevExtraHTML(a,k)})};
+  return `<div class="card" style="padding:14px"><p style="margin:0 0 8px"><b>Este Proctor sai do CBR desta amostra.</b> Os 3 CPs do CBR são os pontos 2, 3 e 4. Os pontos 1 e 5 vocês batem depois: o app diz o peso que cada um deve dar.</p>
+   ${gmaxBox(r,a)}<div class="fig2">${grafProctor(r)}</div></div>
+   <h2>Pontos</h2>${ext(0,1)}<div class="card" style="padding:4px 14px;margin:10px 0">${[0,1,2].map(cpRow).join('')}</div>${ext(1,5)}
+   <div class="btns"><button class="btn pri" data-s-rel="proctor"><svg viewBox="0 0 24 24"><use href="#i-doc"/></svg>Relatório do Proctor</button></div>`}
+(()=>{const st=document.createElement('style');st.textContent='.prevx{display:grid;grid-template-columns:1fr 1fr;gap:8px}.prevx>div{background:var(--soft);border-radius:12px;padding:8px 10px}.prevx span{display:block;font-size:12.5px;color:var(--mute)}.prevx b{font-size:17px}.prevx .w{grid-column:1/-1}';document.head.appendChild(st)})();
 function higCaps(ag){ag=ag||{};return [1,2].map(k=>{const cap=ag['hc'+k]||'';let t=nz(ag['ht'+k]);if(!ok_(t)&&cap){const c=eqAchar(EQUIP.caps,cap);if(c)t=nz(c.tara)}return {cap,pbu:nz(ag['hu'+k]),pbs:nz(ag['hs'+k]),tara:t}})}
 function w0De(ag){ag=ag||{};const w=nz(ag.w0);if(ok_(w))return w;const L=higCaps(ag).filter(c=>ok_(c.pbu)&&ok_(c.pbs)&&c.pbs>(ok_(c.tara)?c.tara:0)).map(c=>(c.pbu-c.pbs)/(c.pbs-(ok_(c.tara)?c.tara:0))*100);return L.length?L.reduce((a,b)=>a+b,0)/L.length:NaN}
 /* ótima estimada pelo tipo de solo, só para orientar a água enquanto não há curva */
@@ -2211,7 +2249,7 @@ if('sPdf' in d){const html=`<html><head><meta charset="utf-8"><style>${CSS_REL}<
 if('sXlsx' in d){const o=ob(top.obra);carregando(true,'Gerando Excel no modelo…');let payload,fn;
 if(top.tipo==='cbr'){const a=solos(o).amostras.find(x=>x.id===top.am),pr=procEf(a),r=calcProctor(pr),c=a.cbr||{cps:[]};const rs=c.cps.map(cp=>calcCBRcp(cp,c,pr));const reais=(pr.pontos||[]).filter((x,i)=>r.pts[i]?.ok);const dias=parseInt(c.dias,10)||3;
 fn='gerarCbrXlsx';payload={cliente:o.cliente,obra:o.obra,local:o.local,energia:pr.energia||'Normal',tipo:a.tipo||'',origem:a.origem||'',w0:ok_(wHigCBR(a.cbr&&a.cbr.higro))?wHigCBR(a.cbr.higro):w0De(pr.agua),hig:(a.cbr&&a.cbr.higro&&ok_(wHigCBR(a.cbr.higro)))?higCBR(a.cbr.higro):higCaps(pr.agua),massa:nz(a.cbr&&a.cbr.higro&&a.cbr.higro.massa)||nz(pr.agua?.massa),
-pontos:reais.map(x=>({cap:x.cap||'',cu:nz(x.cu),cs:nz(x.cs),tara:nz(x.tara),pcs:nz(x.pcs),cil:x.cil||'',pc:nz(x.pc),vol:nz(x.vol)})),cil:pr.cil||'',pc:nz(pr.pc),vol:nz(pr.vol),K:nz(c.K),h:nz(c.h),ini:c.ini||hoje,dias,
+pontos:reais.map(x=>({cap:x.cap||'',cu:nz(x.cu),cs:nz(x.cs),tara:nz(x.tara),pcs:nz(x.pcs),cil:x.cil||'',pc:nz(x.pc),vol:nz(x.vol),col:x.col})),cil:pr.cil||'',pc:nz(pr.pc),vol:nz(pr.vol),K:nz(c.K),h:nz(c.h),ini:c.ini||hoje,dias,
 cps:c.cps.map((cp,i)=>{const R=rs[i];return{h:ok_(nz(cp.h))?nz(cp.h):ok_(nz(c.h))?nz(c.h):[125.85,126,125.8][i]||125.85,hora:cp.hora||'',cil:R.m.cil||'',w:ok_(R.w)?+R.w.toFixed(2):'',L0:nz(cp.L?.[0]),Lf:nz(cp.L?.[dias]),pen:PEN.map((x,k)=>nz(cp.pen?.[k])),q254:R.x0?+R.p254.toFixed(3):'',q508:R.x0?+R.p508.toFixed(3):''}}),
 ...(()=>{const F=otPlan(r,pr);const ex=expPlan(c,rs,r.fit);return {wot:F?+F.w.toFixed(1):'',gdmax:F?+F.g.toFixed(3):'',exp:ok_(ex)?+ex.toFixed(3):''}})(),cbr:ok_(cbrFinal(c,rs,r.fit))?+cbrFinal(c,rs,r.fit).toFixed(2):'',nome:a.nome}}
 else if(top.tipo==='proctor'){const a=solos(o).amostras.find(x=>x.id===top.am),pr=procEf(a),r=calcProctor(pr);const reais=pr.pontos.filter((x,i)=>r.pts[i].ok);fn='gerarProctorXlsx';payload={cliente:o.cliente,obra:o.obra,local:o.local,energia:pr.energia,cil:pr.cil,pc:nz(pr.pc),vol:nz(pr.vol),pontos:reais.map(x=>({cap:x.cap||'',cu:nz(x.cu),cs:nz(x.cs),tara:nz(x.tara),pcs:nz(x.pcs),cil:x.cil||'',pc:nz(x.pc),vol:nz(x.vol)})),wot:r.fit?+r.fit.w.toFixed(1):'',gdmax:r.fit?+r.fit.g.toFixed(3):'',origem:a.origem,tipo:a.tipo,data:a.data,nome:a.nome}}
@@ -3076,7 +3114,7 @@ const SGEN=(()=>{
   async function cbr(d){if(d.cps.length>3)throw new Error('O modelo tem 3 ensaios de penetração.');if(d.pontos.length>5)throw new Error('O modelo tem 5 pontos de compactação.');
     const M1=await carregarMod('ccbr1'),M2=await carregarMod('ccbr2');const cel=Object.assign({},M1.tudo||{});const cols=['E','F','G','H','I'],off=d.pontos.length===3?1:0;
     for(const c of cols)for(const r of [8,9,10,11,17,18,19,20,22])cel[c+r]='';
-    d.pontos.forEach((p,j)=>{const c=cols[j+off];cel[c+8]=p.cap||'';cel[c+9]=num(p.cu);cel[c+10]=num(p.cs);cel[c+11]=num(p.tara);cel[c+17]=j+off+1;cel[c+18]=p.cil||d.cil||'';cel[c+19]=num(p.pcs);cel[c+20]=num(ou(p.pc,d.pc));cel[c+22]=num(ou(p.vol,d.vol))});
+    d.pontos.forEach((p,j)=>{const ci=(p.col!=null&&p.col!=='')?+p.col:j+off;const c=cols[ci];cel[c+8]=p.cap||'';cel[c+9]=num(p.cu);cel[c+10]=num(p.cs);cel[c+11]=num(p.tara);cel[c+17]=ci+1;cel[c+18]=p.cil||d.cil||'';cel[c+19]=num(p.pcs);cel[c+20]=num(ou(p.pc,d.pc));cel[c+22]=num(ou(p.vol,d.vol))});
     const F={};for(const c of cols){F[c+12]=`=IF(${c}9="","",${c}9-${c}10)`;F[c+13]=`=IF(${c}10="","",${c}10-${c}11)`;F[c+14]=`=IF(OR(${c}12="",${c}13="",${c}13=0),"",${c}12/${c}13*100)`;F[c+15]=`=${c}14`;
       F[c+21]=`=IF(${c}19="","",${c}19-${c}20)`;F[c+23]=`=IF(OR(${c}21="",${c}22="",${c}22=0),"",${c}21/${c}22)`;F[c+24]=`=IF(OR(${c}23="",${c}15=""),"",${c}23/(${c}15+100)*100)`}
     const hig=(d.hig||[]).filter(c=>isFinite(c.pbu)&&isFinite(c.pbs));
@@ -3494,7 +3532,7 @@ if(!GAS){const b=document.createElement('div');b.textContent='MODO TESTE · o qu
 }
 </script>
 <script>/* ---- app instalado: registro, botão "Instalar" e aviso de versão nova ---- */
-(function(){const VER='2026.12.21-20';window.HL_VER=VER;
+(function(){const VER='2026.12.22-1';window.HL_VER=VER;
  const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
  if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(reg=>{
    reg.addEventListener('updatefound',()=>{const n=reg.installing;n&&n.addEventListener('statechange',()=>{if(n.state==='activated'&&navigator.serviceWorker.controller)avisoNovo()})})}).catch(()=>{})}
