@@ -1885,7 +1885,7 @@ function higroHTML(a,fit){const h=(a.cbr&&a.cbr.higro)||{};const w=wHigCBR(h);if
 function procEf(a){const p=a&&a.proctor;if(p&&(p.pontos||[]).length&&calcProctor(p).val.length)return p;const cps=(a&&a.cbr&&a.cbr.cps)||[];
   const pts=cps.map(c=>moldeCP(c,p)).filter(m=>ok_(nz(m.pcs))&&ok_(nz(m.cu))&&ok_(nz(m.cs)));
   if(!pts.length)return p||{};return {energia:(a.cbr&&a.cbr.energia)||(p&&p.energia)||'Normal',cil:'',pc:'',vol:'',pontos:pts.map(m=>({cap:m.cap||'',cil:m.cil||'',pc:m.pc,vol:m.vol,pcs:m.pcs,cu:m.cu,cs:m.cs,tara:m.tara})),deCBR:true}}
-function moldeCP(c,pr){const k=parseInt(c.ponto,10);const p=k&&pr&&pr.pontos&&pr.pontos[k-1];return p&&ok_(nz(p.pcs))?{pc:p.pc||pr.pc,vol:p.vol||pr.vol,cil:p.cil||pr.cil,pcs:p.pcs,cu:p.cu,cs:p.cs,tara:p.tara,cap:p.cap}:c}
+function moldeCP(c,pr){if(ok_(nz(c.pcs)))return c;const k=parseInt(c.ponto,10);const p=k&&pr&&pr.pontos&&pr.pontos[k-1];return p&&ok_(nz(p.pcs))?{pc:p.pc||pr.pc,vol:p.vol||pr.vol,cil:p.cil||pr.cil,pcs:p.pcs,cu:p.cu,cs:p.cs,tara:p.tara,cap:p.cap}:c}
 function calcCBRcp(c,cb,pr){const m=moldeCP(c,pr);
 const gh=(nz(m.pcs)-nz(m.pc))/nz(m.vol),w=wCap(m.cu,m.cs,m.tara),gd=gh/(1+w/100);
 const Ls=(c.L||[]).map(nz);let last=-1;Ls.forEach((v,i)=>{if(i>0&&ok_(v))last=i});
@@ -2077,13 +2077,13 @@ ${fit?`<p class="note">Moldar na umidade ótima: <b>${f2(fit.w,1)}%</b> · massa
 <div class="grid-l">${[1,2].map(k=>inp('cbr.higro.hc'+k,'Cápsula '+k+' nº',a)+inp('cbr.higro.hu'+k,'Cápsula '+k+' + solo úmido (g)',a)+inp('cbr.higro.hs'+k,'Cápsula '+k+' + solo seco (g)',a)+inp('cbr.higro.ht'+k,'Tara '+k+' (g, se não zerou)',a)).join('')}${inp('cbr.higro.massa','Massa úmida da amostra por CP (g)',a,'placeholder="6000"')}</div>
 <div id="higro-res" style="margin-top:8px"></div></div>
 <h2>Corpos de prova</h2>${c.cps.map((cp,i)=>`<div class="mold" data-drag="cbr.cps" data-i="${i}"><div class="mold-h"><span class="dh" title="Arrastar">⠿</span><div style="flex:1"><b>CP ${i+1}</b><small>molde, expansão e penetração</small></div>${`<span class="mv"><button class="btn mvb" data-s-mv="cbr.cps" data-i="${i}" data-j="${i-1}" ${i===0?'disabled':''} aria-label="Subir">↑</button><button class="btn mvb" data-s-mv="cbr.cps" data-i="${i}" data-j="${i+1}" ${i===c.cps.length-1?'disabled':''} aria-label="Descer">↓</button><button class="btn mvb" data-s-rmi="cbr.cps" data-i="${i}" aria-label="Remover">✕</button></span>`}</div>
-<div class="form" style="padding:12px 14px"><label class="w">De onde vêm o peso do molde e a umidade<select data-b="cbr.cps.${i}.ponto" data-s-struct><option value="">CP moldado só para o CBR: lançar os pesos aqui</option>${(a.proctor&&calcProctor(a.proctor).val.length?a.proctor.pontos:[]).map((p,k)=>`<option value="${k+1}" ${String(cp.ponto)===String(k+1)?'selected':''}>Mesmo corpo do ponto ${k+1} do Proctor</option>`).join('')}</select></label>
-${inp(`cbr.cps.${i}.hora`,'Hora que pôs na imersão',a,'type="time"')}${cp.ponto&&a.proctor&&a.proctor.pontos[cp.ponto-1]&&ok_(nz(a.proctor.pontos[cp.ponto-1].pcs))?'':inp(`cbr.cps.${i}.cil`,'Cilindro nº',a)+inp(`cbr.cps.${i}.pc`,'Peso do molde (g)',a)+inp(`cbr.cps.${i}.pcs`,'Molde + solo úmido (g)',a)+inp(`cbr.cps.${i}.vol`,'Volume (cm³)',a)+inp(`cbr.cps.${i}.cap`,'Cápsula nº',a)+inp(`cbr.cps.${i}.cu`,'Cápsula + solo úmido (g)',a)+inp(`cbr.cps.${i}.cs`,'Cápsula + solo seco (g)',a)+inp(`cbr.cps.${i}.tara`,'Peso da cápsula (g)',a)}</div>
+<div class="form" style="padding:12px 14px">
+${inp(`cbr.cps.${i}.hora`,'Hora que pôs na imersão',a,'type="time"')}${''+inp(`cbr.cps.${i}.cil`,'Cilindro nº',a)+inp(`cbr.cps.${i}.pc`,'Peso do molde (g)',a)+inp(`cbr.cps.${i}.pcs`,'Molde + solo úmido (g)',a)+inp(`cbr.cps.${i}.vol`,'Volume (cm³)',a)+inp(`cbr.cps.${i}.cap`,'Cápsula nº',a)+inp(`cbr.cps.${i}.cu`,'Cápsula + solo úmido (g)',a)+inp(`cbr.cps.${i}.cs`,'Cápsula + solo seco (g)',a)+inp(`cbr.cps.${i}.tara`,'Peso da cápsula (g)',a)}</div>
 <div class="ordh">Expansão: leituras do extensômetro (divisões de 0,01 mm). O dia 0 e o último são obrigatórios.</div><div class="grid-l">${cp.L.map((v,d)=>inp(`cbr.cps.${i}.L.${d}`,`Dia ${d}${datas[d]?' · '+datas[d]:''}`,a)).join('')}</div>
 <div class="ordh">Penetração: leitura do anel (div) · pressão = leitura × K</div><div class="grid-l">${PEN.map((mm,k)=>inp(`cbr.cps.${i}.pen.${k}`,`${f2(mm,2)} mm`,a)).join('')}</div>
 <div class="form" style="padding:0 14px 12px"><label class="w">Correção da curva (concavidade inicial)<select data-b="cbr.cps.${i}.corr" data-s-struct><option value="nao" ${cp.corr!=='sim'?'selected':''}>Não aplicar</option><option value="sim" ${cp.corr==='sim'?'selected':''}>Aplicar correção</option></select></label><p class="note w" id="sug${i}" style="margin:0"></p></div></div>`).join('')}
 ${c.cps.length<3?`<button class="btn full" data-s-add="cbr.cps">${plus}Adicionar corpo de prova (até 3, como no modelo)</button>`:''}
-<div class="form" style="margin-top:14px"><label class="w">CBR que vai para o certificado<select data-b="cbr.rep" data-s-struct><option value="" ${!c.rep?'selected':''}>Na umidade ótima (interpolado entre os CPs)</option>${c.cps.map((cp,i)=>`<option value="${i+1}" ${String(c.rep)===String(i+1)?'selected':''}>CBR do CP ${i+1}</option>`).join('')}</select></label></div>
+<div class="form" style="margin-top:14px"><label class="w">CBR que vai para o certificado<select data-b="cbr.rep" data-s-struct><option value="" ${!c.rep?'selected':''}>Na umidade ótima (interpolado entre os CPs)</option>${c.cps.map((cp,i)=>`<option value="${i+1}" ${String(c.rep)===String(i+1)?'selected':''}>CBR do CP ${i+1}${c.cps.length===3?['  (abaixo da ótima)','  (o da ótima)','  (acima da ótima)'][i]:''}</option>`).join('')}</select></label></div>
 <div class="res card" id="res" style="margin-top:14px;padding:14px"></div>
 ${como('cbr')}
 <div class="btns"><button class="btn pri" data-s-rel="cbr"><svg viewBox="0 0 24 24"><use href="#i-doc"/></svg>Relatório do CBR</button></div>`}
@@ -2202,7 +2202,7 @@ if(d.sAba){top.aba=d.sAba;render();return}
 if(d.sMetodo){const b=solos(ob(top.obra)).dens.find(x=>x.id===top.dens);b.metodo=d.sMetodo;agendarSync(top.obra);render(1);return}
 if(d.sMv||d.sRmi){const o=ob(top.obra);const am=solos(o).amostras.find(x=>x.id===top.am);if(am){if(d.sRmi){const it=(getP(am,d.sRmi)||[])[+d.i];const tem=it&&Object.entries(it).some(([k,v])=>k!=='L'&&k!=='pen'&&v!==''&&v!=null);if(tem&&!confirm('Remover este '+(d.sRmi==='cbr.cps'?'corpo de prova':'ponto')+' com os valores lançados?'))return}movePt(am,d.sMv||d.sRmi,+d.i,d.sMv?+d.j:-1);agendarSync(top.obra);render(1)}return}
 if(d.sAdd||d.sRm){const o=ob(top.obra);const alvo=top.v==='dens'?solos(o).dens.find(x=>x.id===top.dens):solos(o).amostras.find(x=>x.id===top.am);const arr=getP(alvo,d.sAdd||d.sRm);
-if(d.sAdd){const prev=arr.at(-1)||{};if(d.sAdd==='ens')arr.push({wmodo:prev.wmodo||'direta',vol:prev.vol||'',pc:prev.pc||''});else if(d.sAdd==='cbr.cps'){const am=solos(o).amostras.find(x=>x.id===top.am);const np=am&&am.proctor?calcProctor(am.proctor).pts.filter(x=>x.ok).length:0;arr.push({ponto:arr.length<np?String(arr.length+1):'',pc:prev.pc||'',vol:prev.vol||'',L:[],pen:[]})}else arr.push({})}else arr.pop();
+if(d.sAdd){const prev=arr.at(-1)||{};if(d.sAdd==='ens')arr.push({wmodo:prev.wmodo||'direta',vol:prev.vol||'',pc:prev.pc||''});else if(d.sAdd==='cbr.cps'){const am=solos(o).amostras.find(x=>x.id===top.am);const np=am&&am.proctor?calcProctor(am.proctor).pts.filter(x=>x.ok).length:0;arr.push({ponto:'',pc:prev.pc||'',vol:prev.vol||'',L:[],pen:[]})}else arr.push({})}else arr.pop();
 agendarSync(top.obra);render(1);return}
 if(d.sRel){st.stack.push({v:'srel',obra:top.obra,am:top.am,dens:top.dens,tipo:d.sRel});render();return}
 if('sPdf' in d){const html=`<html><head><meta charset="utf-8"><style>${CSS_REL}</style></head><body>${$('#cert').outerHTML.replace(/style="transform[^"]*"/,'')}</body></html>`;carregando(true,'Salvando PDF no Drive…');api('salvarPdfHtml',pastaDe(top.obra),top.nomeArq,html).then(r=>{carregando(false);toast('PDF salvo na pasta da obra')}).catch(falha);return}
@@ -3492,7 +3492,7 @@ if(!GAS){const b=document.createElement('div');b.textContent='MODO TESTE · o qu
 }
 </script>
 <script>/* ---- app instalado: registro, botão "Instalar" e aviso de versão nova ---- */
-(function(){const VER='2026.12.21-18';window.HL_VER=VER;
+(function(){const VER='2026.12.21-19';window.HL_VER=VER;
  const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
  if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(reg=>{
    reg.addEventListener('updatefound',()=>{const n=reg.installing;n&&n.addEventListener('statechange',()=>{if(n.state==='activated'&&navigator.serviceWorker.controller)avisoNovo()})})}).catch(()=>{})}
