@@ -1860,8 +1860,14 @@ const fit=(()=>{if(val.length<4)return todos;const o=val.slice().sort((a,b)=>a.w
 const fora=todos&&todos.fit&&val.length>=4?pts.map((x,i)=>x.ok&&Math.abs(todos.a*x.w*x.w+todos.b*x.w+todos.c-x.gd)>0.03?i:-1).filter(i=>i>=0):[];
 return{pts,val,fit,fora}}
 
-function gmaxBox(r){return `<div class="gmax"><span>Massa específica aparente máxima seca</span><b>${r.fit?f3(r.fit.g):'–'}<small> g/cm³</small></b><em>${r.fit?`Umidade ótima <b>${f2(r.fit.w,1)}%</b> · valor usado no ensaio de densidade (grau de compactação)`:'Aparece quando tiver pelo menos 3 pontos com pesagem'}</em></div>`}
-(()=>{const st=document.createElement('style');st.textContent='.gmax{background:linear-gradient(135deg,#2a51b1,#162e73);color:#fff;border-radius:18px;padding:16px 14px;margin:0 0 12px;text-align:center;box-shadow:0 4px 14px rgba(22,46,115,.25)}.gmax>span{display:block;font-size:14px;font-weight:700;opacity:.9;letter-spacing:.2px}.gmax>b{display:block;font-size:46px;font-weight:800;line-height:1.1;margin:4px 0}.gmax>b small{font-size:18px;font-weight:700;opacity:.9}.gmax em{display:block;font-style:normal;font-size:13px;opacity:.9}.gmax em b{font-size:15px}';document.head.appendChild(st)})();
+function gmaxBox(r,a,x){const f=r.fit;x=x||{};const pe=a?procEf(a):null;const n=(r.val||[]).length;
+  const L=[['Energia',(pe&&pe.energia)||'Normal'],['Pontos ensaiados',n?(pe&&pe.deCBR?n+' (corpos de prova do CBR)':String(n)):null],['Material',a&&a.tipo],['Origem',a&&a.origem],['Data',a&&a.data?dbr(a.data):null],
+    ...(x.cbr!==undefined?[['CBR',ok_(x.cbr)?f2(x.cbr,1)+'%':'–'],['Expansão',ok_(x.exp)?f2(x.exp,2)+'%':'–']]:[])].filter(z=>z[1]);
+  return `<div class="resumo"><div class="rs-t">Resumo do ensaio</div><div class="rs-big"><div><span>Massa específica aparente máxima seca</span><b>${f?f3(f.g):'–'}<small> g/cm³</small></b></div><div><span>Umidade ótima</span><b>${f?f2(f.w,1):'–'}<small> %</small></b></div></div>
+   ${!f?'<p class="rs-n">Aparece quando tiver pelo menos 3 pontos com pesagem.</p>':f.fit===false?'<p class="rs-n" style="color:#ffd27a">A curva não fechou um pico: confira os pontos ou bata mais um.</p>':''}
+   <div class="rs-l">${L.map(([k,v])=>`<div><span>${k}</span><b>${esc(String(v))}</b></div>`).join('')}</div>
+   <p class="rs-n">Massa específica máxima seca e umidade ótima: as referências do ensaio de densidade (grau de compactação).</p></div>`}
+(()=>{const st=document.createElement('style');st.textContent='.resumo{background:linear-gradient(135deg,#2a51b1,#162e73);color:#fff;border-radius:18px;padding:14px;margin:0 0 12px;box-shadow:0 4px 14px rgba(22,46,115,.25)}.rs-t{font-weight:800;font-size:13px;letter-spacing:.6px;text-transform:uppercase;opacity:.85;margin-bottom:8px}.rs-big{display:grid;grid-template-columns:1.35fr 1fr;gap:10px}.rs-big>div{background:rgba(255,255,255,.1);border-radius:14px;padding:10px 12px}.rs-big span{display:block;font-size:13px;font-weight:700;opacity:.9}.rs-big b{display:block;font-size:38px;font-weight:800;line-height:1.1;margin-top:2px}.rs-big small{font-size:16px;font-weight:700;opacity:.9}.rs-l{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px 12px;margin-top:10px}.rs-l span{display:block;font-size:12px;opacity:.8}.rs-l b{font-size:15px}.rs-n{font-size:12.5px;opacity:.9;margin:10px 0 0}@media(max-width:420px){.rs-big b{font-size:30px}}';document.head.appendChild(st)})();
 function procEf(a){const p=a&&a.proctor;if(p&&(p.pontos||[]).length&&calcProctor(p).val.length)return p;const cps=(a&&a.cbr&&a.cbr.cps)||[];
   const pts=cps.map(c=>moldeCP(c,p)).filter(m=>ok_(nz(m.pcs))&&ok_(nz(m.cu))&&ok_(nz(m.cs)));
   if(!pts.length)return p||{};return {energia:(a.cbr&&a.cbr.energia)||(p&&p.energia)||'Normal',cil:'',pc:'',vol:'',pontos:pts.map(m=>({cap:m.cap||'',cil:m.cil||'',pc:m.pc,vol:m.vol,pcs:m.pcs,cu:m.cu,cs:m.cs,tara:m.tara})),deCBR:true}}
@@ -1962,12 +1968,12 @@ return h+'<button class="btn full" data-am-del style="margin-top:22px;color:var(
 
 function abaProctor(a){{const pe=procEf(a);if(pe.deCBR){const r=calcProctor(pe);
   return `<div class="card" style="padding:14px"><p style="margin:0 0 8px"><b>Este Proctor já sai do CBR desta amostra.</b> Os ${pe.pontos.length} corpos de prova do CBR (pesos do molde e cápsulas) formam a curva de compactação, como na planilha. Não precisa bater nem lançar de novo.</p>
-   ${gmaxBox(r)}
+   ${gmaxBox(r,a)}
    <div class="fig2">${grafProctor(r)}</div>${r.pts.map((x,i)=>`<div class="pt-res"><span>CP ${i+1}</span>${x.ok?`<span>w ${f2(x.w,1)}%</span><span>γd ${f3(x.gd)}</span>`:'<span style="color:var(--bad)">confira as pesagens</span><span></span>'}</div>`).join('')}
    ${r.val.length<3?'<p class="note">Faltam corpos de prova com pesagem para fechar a curva (mínimo 3).</p>':''}</div>
   <div class="btns"><button class="btn pri" data-s-rel="proctor"><svg viewBox="0 0 24 24"><use href="#i-doc"/></svg>Relatório do Proctor</button></div>`}}if(!a.proctor){const c=equipProctor();a.proctor={energia:'Normal',pc:c?c.peso:'',vol:c?c.vol:'',cil:c?c.n:'',pontos:[],agua:{}}}const p=a.proctor;if(!p.pc&&!p.vol&&!p.cil){const c=equipProctor();if(c){p.cil=c.n;p.pc=c.peso;p.vol=c.vol}}while(p.pontos.length<3)p.pontos.push({});
 resAtual=()=>{const r=calcProctor(p);const el=$('#res');if(!el)return;
-el.innerHTML=`${gmaxBox(r)}
+el.innerHTML=`${gmaxBox(r,a)}
 <div class="fig2">${grafProctor(r)}</div>
 <p class="note">${r.val.length} ponto${r.val.length===1?'':'s'} ensaiado${r.val.length===1?'':'s'}.${r.val.length<3?' Lance pelo menos 3 pontos.':''}${r.fit&&!r.fit.fit?' A curva não fechou um pico: confira os pontos ou bata mais um do lado que falta.':''}${r.fora.length?` <b style="color:var(--bad)">Ponto ${r.fora.map(i=>i+1).join(', ')} fora da curva: confira a pesagem.</b>`:''}</p>
 ${r.pts.map((x,i)=>`<div class="pt-res"><span>Ponto ${i+1}</span>${x.ok?`<span>w ${f2(x.w,1)}%</span><span>γd ${f3(x.gd)}</span>`:x.inc?'<span style="color:var(--mute)">aguardando pesagem</span><span></span>':'<span style="color:var(--bad)">valor impossível: confira as pesagens</span><span></span>'}</div>`).join('')}`;
@@ -2006,7 +2012,7 @@ function abaCBR(a){a.cbr=a.cbr||{ini:'',dias:'3',h:'125,85',K:'0,101357',cps:[]}
 c.cps.forEach(cp=>{cp.L=cp.L||[];while(cp.L.length<dias+1)cp.L.push('');cp.pen=cp.pen||[];while(cp.pen.length<PEN.length)cp.pen.push('')});
 const fit=calcProctor(procEf(a)).fit;
 resAtual=()=>{const el=$('#res');if(!el)return;const rs=c.cps.map(cp=>calcCBRcp(cp,c,a.proctor));const fin=cbrFinal(c,rs,fit);const ot=cbrNaOtima(rs,fit);
-el.innerHTML=`${fit?gmaxBox({fit}):''}<div class="duo2"><div><span>CBR do certificado ${c.rep?`(CP ${c.rep})`:'(umidade ótima)'}</span><b>${ok_(fin)?f2(fin,1)+'%':'–'}</b></div><div><span>Expansão</span><b>${rs.some(r=>ok_(r.exp))?rs.map(r=>f2(r.exp,2)+'%').join(' · '):'–'}</b></div></div>
+el.innerHTML=`${gmaxBox(calcProctor(procEf(a)),a,{cbr:fin,exp:(()=>{const k=c.rep?parseInt(c.rep,10)-1:(fit?rs.reduce((m,r,i)=>ok_(r.w)&&(m<0||Math.abs(r.w-fit.w)<Math.abs(rs[m].w-fit.w))?i:m,-1):-1);return k>=0&&rs[k]?rs[k].exp:NaN})()})}<div class="duo2"><div><span>CBR do certificado ${c.rep?`(CP ${c.rep})`:'(umidade ótima)'}</span><b>${ok_(fin)?f2(fin,1)+'%':'–'}</b></div><div><span>Expansão</span><b>${rs.some(r=>ok_(r.exp))?rs.map(r=>f2(r.exp,2)+'%').join(' · '):'–'}</b></div></div>
 ${c.rep&&ok_(ot)?`<p class="note">Na umidade ótima (interpolado): ${f2(ot,1)}%</p>`:''}${rs.map((r,i)=>`<div class="pt-res"><span>CP ${i+1}</span><span>w ${f2(r.w,1)}%${fit?` · GC ${f2(r.gd/fit.g*100,1)}%`:''}</span><span>CBR ${f2(r.cbr,1)}% · exp. ${f2(r.exp,2)}%${r.x0?` <small>(corrigido +${f2(r.x0,2)} mm)</small>`:''}</span></div>`).join('')}${(()=>{rs.forEach((r,i)=>{const s=document.getElementById('sug'+i);if(s)s.textContent=r.sug&&!r.x0?`A curva parece ter concavidade no início (deslocamento ≈ ${f2(r.sug,2)} mm). Avalie se aplica a correção.`:''});return ''})()}
 ${rs.some(r=>r.pts.length)?`<div class="fig2">${grafico({x:[0,12.7],y:[0,Math.ceil(Math.max(10,...rs.flatMap(r=>r.pts.map(p=>p.p)))/10)*10],xt:[0,2.54,5.08,7.62,10.16,12.7],xf:v=>f2(v,2),yt:ticks(0,Math.ceil(Math.max(10,...rs.flatMap(r=>r.pts.map(p=>p.p)))/10)*10,4),yf:v=>Math.round(v),xl:'penetração (mm)',yl:'pressão (kgf/cm²)',linhas:rs.map(r=>({pts:r.pts.map(p=>[p.x,p.p])})),pontos:rs.flatMap(r=>r.pts.map(p=>[p.x,p.p]))})}</div>`:''}`};
 setTimeout(resAtual,0);
@@ -3423,7 +3429,7 @@ if(!GAS){const b=document.createElement('div');b.textContent='MODO TESTE · o qu
 }
 </script>
 <script>/* ---- app instalado: registro, botão "Instalar" e aviso de versão nova ---- */
-(function(){const VER='2026.12.21-10';window.HL_VER=VER;
+(function(){const VER='2026.12.21-11';window.HL_VER=VER;
  const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
  if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(reg=>{
    reg.addEventListener('updatefound',()=>{const n=reg.installing;n&&n.addEventListener('statechange',()=>{if(n.state==='activated'&&navigator.serviceWorker.controller)avisoNovo()})})}).catch(()=>{})}
