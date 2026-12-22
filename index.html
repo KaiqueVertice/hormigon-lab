@@ -1983,9 +1983,14 @@ function aguaHTML(p,r,a){const ag=p.agua||{};const M=ok_(nz(ag.massa))?nz(ag.mas
   else if(ok_(wotTipo(a&&a.tipo))){base=wotTipo(a.tipo);origem=`estimada pelo tipo de solo (${esc(a.tipo)})`}
   else{base=15;origem='estimada (informe o tipo de solo para afinar)'}
   const wo=Math.round(base*2)/2,seca=M/(1+w0/100);
-  return `<p class="note" style="margin-top:0">Ótima ≈ <b>${f2(wo,1)}%</b>, ${origem}. Para <b>${f2(M,0)} g</b> de solo por ponto${temHig?`, com umidade higroscópica de ${f2(w0,1)}%${fonteH||''}`:''}:</p>${[-4,-2,0,2,4].map(d=>{const t=wo+d;const feito=r.val.some(x=>Math.abs(x.w-t)<1);const agua=seca*(t-w0)/100;
-  return `<div class="agua-row ${feito?'done':''}"><span><b>${f2(t,1)}%</b> ${d<0?'(abaixo)':d>0?'(acima)':'(ótima)'}</span><span>${agua>0?`<b>${f2(agua,0)} ml</b> de água`:'secar a amostra'}</span><span class="badge ${feito?'ok':''}">${feito?'já ensaiado':'falta'}</span></div>`}).join('')}
-  <p class="note">${temHig?'':'Falta a umidade higroscópica (a mesma da planilha de granulometria: 1 ou 2 cápsulas com a amostra como chegou, pesada antes e depois da estufa). Lance em "Ajustar" abaixo ou na granulometria desta amostra, que o app usa aqui sozinho. Enquanto isso, considera o solo seco ao ar. '}A sugestão se ajusta sozinha quando os pontos forem lançados.</p>`}
+  /* com pontos já pesados: a base é a umidade medida na cápsula do ponto (reaproveitando o solo, como no laboratório) */
+  const med=r.pts.map((x,i)=>Object.assign({n:i+1},x)).filter(x=>x.ok);
+  const deP=t=>{const ab=med.filter(x=>x.w<=t+0.05).sort((x,y)=>y.w-x.w)[0];return ab?{agua:M/(1+ab.w/100)*(t-ab.w)/100,n:ab.n,w:ab.w}:null};
+  if(med.length&&!(r.fit&&r.fit.fit)){const top=med.slice().sort((x,y)=>y.w-x.w)[0];const alvos=[2,4,6].map(d=>Math.round((top.w+d)*2)/2);
+    return `<p class="note" style="margin-top:0">Próximos pontos a partir do <b>ponto ${top.n}</b> (umidade medida na cápsula: <b>${f2(top.w,1)}%</b>), subindo 2% por ponto, para <b>${f2(M,0)} g</b> de solo:</p>${alvos.map((t,k)=>{const dp=deP(t);return `<div class="agua-row"><span><b>${f2(t,1)}%</b> (+${(k+1)*2}%)</span><span><b>${f2(dp.agua,0)} ml</b> de água <small style="color:var(--mute)">sobre o solo do ponto ${dp.n}</small></span><span class="badge">próximo</span></div>`}).join('')}<p class="note">Reaproveitando o mesmo solo. Com 3 pontos lançados o app traça a curva e passa a sugerir em volta da umidade ótima.</p>`}
+  return `<p class="note" style="margin-top:0">Ótima ≈ <b>${f2(wo,1)}%</b>, ${origem}. Para <b>${f2(M,0)} g</b> de solo por ponto${temHig?`, com umidade higroscópica de ${f2(w0,1)}%${fonteH||''}`:''}:</p>${[-4,-2,0,2,4].map(d=>{const t=wo+d;const feito=r.val.some(x=>Math.abs(x.w-t)<1);const dp=med.length?deP(t):null;const agua=dp?dp.agua:seca*(t-w0)/100;
+  return `<div class="agua-row ${feito?'done':''}"><span><b>${f2(t,1)}%</b> ${d<0?'(abaixo)':d>0?'(acima)':'(ótima)'}</span><span>${feito?'':agua>0.5?`<b>${f2(agua,0)} ml</b> de água${dp?` <small style="color:var(--mute)">sobre o solo do ponto ${dp.n} (${f2(dp.w,1)}%)</small>`:''}`:dp?'(já está nessa umidade)':'secar a amostra'}</span><span class="badge ${feito?'ok':''}">${feito?'já ensaiado':'falta'}</span></div>`}).join('')}
+  <p class="note">${med.length?`Com ponto já pesado, a água sai da umidade medida na cápsula do ponto (${med.map(x=>'ponto '+x.n+': '+f2(x.w,1)+'%').join(', ')}), reaproveitando o mesmo solo. `:''}${temHig||med.length?'':'Falta a umidade higroscópica (a mesma da planilha de granulometria: 1 ou 2 cápsulas com a amostra como chegou, pesada antes e depois da estufa). Lance em "Ajustar" abaixo ou na granulometria desta amostra, que o app usa aqui sozinho. Enquanto isso, considera o solo seco ao ar. '}A sugestão se ajusta sozinha quando os pontos forem lançados.</p>`}
 
 function abaCBR(a){a.cbr=a.cbr||{ini:'',dias:'3',h:'125,85',K:'0,101357',cps:[]};const c=a.cbr;const dias=parseInt(c.dias,10)||3;
 c.cps.forEach(cp=>{cp.L=cp.L||[];while(cp.L.length<dias+1)cp.L.push('');cp.pen=cp.pen||[];while(cp.pen.length<PEN.length)cp.pen.push('')});
@@ -3408,7 +3413,7 @@ if(!GAS){const b=document.createElement('div');b.textContent='MODO TESTE · o qu
 }
 </script>
 <script>/* ---- app instalado: registro, botão "Instalar" e aviso de versão nova ---- */
-(function(){const VER='2026.12.21-7';window.HL_VER=VER;
+(function(){const VER='2026.12.21-8';window.HL_VER=VER;
  const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
  if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(reg=>{
    reg.addEventListener('updatefound',()=>{const n=reg.installing;n&&n.addEventListener('statechange',()=>{if(n.state==='activated'&&navigator.serviceWorker.controller)avisoNovo()})})}).catch(()=>{})}
