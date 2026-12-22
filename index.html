@@ -1503,9 +1503,9 @@ function rompSemana(){const it=[];for(const [id,o] of Object.entries(db.obras))f
 
 function header(){
 const top=st.stack[st.stack.length-1];
-if(!top){$('#hdr').innerHTML=`<div class="brand" role="img" aria-label="Hormigon Engenharia e Tecnologia"><svg width="40" height="40"><use href="#mw"/></svg><div><div class="wm">Hormigon</div><div class="ws">Engenharia e Tecnologia</div></div></div><div class="htop" style="margin-left:auto;text-align:right"><div class="htitle" style="font-size:15px">Controle tecnológico</div><div class="hsub">Hormigon ${new Date().getFullYear()}</div></div>${EU?`<button class="avatar" data-avatar aria-label="Meu perfil: ${esc(EU.nome||'')}" title="${esc((EU.nome||'')+' · '+(EU.cargo||''))}">${esc(iniciais(EU.nome))}</button>`:''}`;return}
+if(!top){$('#hdr').innerHTML=`<div class="brand" role="img" aria-label="Hormigon Engenharia e Tecnologia"><svg width="40" height="40"><use href="#mw"/></svg><div><div class="wm">Hormigon</div><div class="ws">Engenharia e Tecnologia</div></div></div><div class="htop" style="margin-left:auto;text-align:right"><div class="htitle" style="font-size:15px">Controle tecnológico</div><div class="hsub">Hormigon ${new Date().getFullYear()}</div></div>${EU?`<button class="avatar" data-avatar aria-label="Meu perfil: ${esc(EU.nome||'')}" title="${esc((EU.nome||'')+' · '+(EU.cargo||''))}">${avIn(EU)}</button>`:''}`;return}
 const o=ob(top.obra),f=top.folha&&o?.folhas.find(x=>x.id===top.folha);
-const t={perfil:['Meu perfil',EU?.cargo||''],equipe:['Equipe e cargos','Quem usa o app e o que cada um pode'],arqs:['Ensaios e documentos',rotulo(top.obra)],ver:[top.f?.nome||'',[top.f?.sub,rotulo(top.obra)].filter(Boolean).join(' · ')],med:['Fechar medição',rotulo(top.obra)],relat:['Gerar relatório',rotulo(top.obra)],equip:['Equipamentos','Cilindros e cápsulas do laboratório'],escAm:['Qual amostra?',rotulo(top.obra)],pick:['Escolha a obra',String(top.dest||'').startsWith('ens:')?(ENS_CAT.find(x=>x.k===top.dest.slice(4))?.nome||'Novo ensaio'):top.dest==='mold'?'Nova folha de moldagem':'Cliente › obra'],obra:[nomeObra(top.obra),cliDe(top.obra)?.nome||''],mold:['Folha de moldagem',rotulo(top.obra)],folha:[`Folha · Cert. ${p2(f?.cert)}/${ANO}`,rotulo(top.obra)],cert:[`Certificado ${p2(f?.cert)}/${ANO}`,rotulo(top.obra)],dados:[top.titulo||'Dados da obra',top.sub||rotulo(top.obra)],amostra:[solos(o||{}).amostras.find(x=>x.id===top.am)?.nome||'Amostra',rotulo(top.obra)],dens:['Densidade in situ',rotulo(top.obra)],ens:(()=>{const e=o&&ensAchar(o,top.ens);return e?[ensNome(e),TIPOS.T[e.tipo].sub||rotulo(top.obra)]:['','']})(),srel:[{proctor:'Relatório · Proctor',cbr:'Relatório · CBR',lim:'Relatório · Limites',gran:'Relatório · Granulometria',dens:'Boletim de densidade'}[top.tipo],rotulo(top.obra)]}[top.v]||['',''];
+const t={comunicados:['Comunicados','Avisos para toda a equipe'],perfil:['Meu perfil',EU?.cargo||''],equipe:['Equipe e cargos','Quem usa o app e o que cada um pode'],arqs:['Ensaios e documentos',rotulo(top.obra)],ver:[top.f?.nome||'',[top.f?.sub,rotulo(top.obra)].filter(Boolean).join(' · ')],med:['Fechar medição',rotulo(top.obra)],relat:['Gerar relatório',rotulo(top.obra)],equip:['Equipamentos','Cilindros e cápsulas do laboratório'],escAm:['Qual amostra?',rotulo(top.obra)],pick:['Escolha a obra',String(top.dest||'').startsWith('ens:')?(ENS_CAT.find(x=>x.k===top.dest.slice(4))?.nome||'Novo ensaio'):top.dest==='mold'?'Nova folha de moldagem':'Cliente › obra'],obra:[nomeObra(top.obra),cliDe(top.obra)?.nome||''],mold:['Folha de moldagem',rotulo(top.obra)],folha:[`Folha · Cert. ${p2(f?.cert)}/${ANO}`,rotulo(top.obra)],cert:[`Certificado ${p2(f?.cert)}/${ANO}`,rotulo(top.obra)],dados:[top.titulo||'Dados da obra',top.sub||rotulo(top.obra)],amostra:[solos(o||{}).amostras.find(x=>x.id===top.am)?.nome||'Amostra',rotulo(top.obra)],dens:['Densidade in situ',rotulo(top.obra)],ens:(()=>{const e=o&&ensAchar(o,top.ens);return e?[ensNome(e),TIPOS.T[e.tipo].sub||rotulo(top.obra)]:['','']})(),srel:[{proctor:'Relatório · Proctor',cbr:'Relatório · CBR',lim:'Relatório · Limites',gran:'Relatório · Granulometria',dens:'Boletim de densidade'}[top.tipo],rotulo(top.obra)]}[top.v]||['',''];
 $('#hdr').innerHTML=`<button class="back" data-back aria-label="Voltar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4"><path d="m15 6-6 6 6 6"/></svg></button><div style="min-width:0"><div class="htitle">${esc(t[0])}</div><div class="hsub">${esc(t[1])}</div></div>`;
 }
 
@@ -1663,7 +1663,7 @@ header();
 if(!pronto&&!db.clientes.length){$('#view').innerHTML='<div class="empty" style="padding-top:80px">Carregando…</div>';return}
 const top=st.stack[st.stack.length-1];let h;
 resAtual=null;
-if(top){h=top.v==='perfil'?vPerfil(top):top.v==='equipe'?vEquipe(top):top.v==='arqs'?vArqs(top):top.v==='ver'?vVer(top):top.v==='med'?vMed(top):top.v==='relat'?vRelat(top):top.v==='equip'?vEquip():top.v==='escAm'?vEscAm(top):top.v==='ens'?vEns(top):top.v==='amostra'?vAmostra(top):top.v==='dens'?vDens(top):top.v==='srel'?vRel(top):top.v==='pick'?vPick(top.dest):top.v==='obra'?vObraSeg(top):top.v==='mold'?vMold(top.obra):top.v==='folha'?vFolha(top.obra,top.folha):top.v==='cert'?vCert(top.obra,top.folha):vDados(top)}
+if(top){h=top.v==='comunicados'?vComunicados(top):top.v==='perfil'?vPerfil(top):top.v==='equipe'?vEquipe(top):top.v==='arqs'?vArqs(top):top.v==='ver'?vVer(top):top.v==='med'?vMed(top):top.v==='relat'?vRelat(top):top.v==='equip'?vEquip():top.v==='escAm'?vEscAm(top):top.v==='ens'?vEns(top):top.v==='amostra'?vAmostra(top):top.v==='dens'?vDens(top):top.v==='srel'?vRel(top):top.v==='pick'?vPick(top.dest):top.v==='obra'?vObraSeg(top):top.v==='mold'?vMold(top.obra):top.v==='folha'?vFolha(top.obra,top.folha):top.v==='cert'?vCert(top.obra,top.folha):vDados(top)}
 else h=st.tab==='inicio'?vInicio():st.tab==='obras'?vPick('obra'):st.tab==='ensaios'?vEnsaios():vRomper();
 $('#view').innerHTML=h;
 document.querySelectorAll('nav button').forEach(b=>{if(!top&&b.dataset.tab===st.tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
@@ -3049,11 +3049,11 @@ if(typeof module!=='undefined')module.exports=DOCREAD;
 
 /* ===================== CONTAS: entrar, perfil, equipe e cargos ===================== */
 let EU=null,CARGOS=[],PERMS_TODAS=[];
-const PERM_NOMES={ver:'Ver obras e documentos',moldagem:'Lançar moldagem',rompimento:'Lançar rompimento',ensaios:'Ensaios de solos e outros',certificados:'Gerar certificados',relatorio:'Relatório técnico',medicao:'Medição',obras:'Cadastrar e configurar obras',equipe:'Equipe e cargos'};
+const PERM_NOMES={comunicados:'Enviar comunicados',ver:'Ver obras e documentos',moldagem:'Lançar moldagem',rompimento:'Lançar rompimento',ensaios:'Ensaios de solos e outros',certificados:'Gerar certificados',relatorio:'Relatório técnico',medicao:'Medição',obras:'Cadastrar e configurar obras',equipe:'Equipe e cargos'};
 const CARGOS_PADRAO_APP=[{nome:'Engenheiro civil / CEO',perms:Object.keys(PERM_NOMES),eng:true},{nome:'Engenheiro',perms:Object.keys(PERM_NOMES).filter(p=>p!=='equipe'),eng:true},
   {nome:'Laboratorista',perms:['ver','moldagem','rompimento','ensaios','certificados']},{nome:'Estagiário',perms:['ver','moldagem','rompimento','ensaios','certificados','relatorio','medicao','obras']},{nome:'Auxiliar',perms:['ver','moldagem','rompimento']}];
 const EU_TESTE_K=K+'-eu-teste',EQ_TESTE_K=K+'-equipe-teste';
-function setEU(r){if(!r)return;EU=r.eu||r;if(r.cargos)CARGOS=r.cargos;if(r.permsTodas)PERMS_TODAS=r.permsTodas;
+function setEU(r){if(!r)return;EU=r.eu||r;if(GAS&&Date.now()-comUlt>10000)setTimeout(()=>comAtualizar(),1200);if(r.cargos)CARGOS=r.cargos;if(r.permsTodas)PERMS_TODAS=r.permsTodas;
   try{localStorage.setItem(K+'-eu',JSON.stringify({eu:EU,cargos:CARGOS,permsTodas:PERMS_TODAS}))}catch(e){}aplicarPrefs()}
 try{const c=JSON.parse(localStorage.getItem(K+'-eu')||'null');if(c&&c.eu){EU=c.eu;CARGOS=c.cargos||[];PERMS_TODAS=c.permsTodas||[]}}catch(e){}
 if(!GAS){/* prévia de testes: conta simulada do dono */
@@ -3105,14 +3105,14 @@ function telaSenhaNova(msg){const md=$('#modal');md.innerHTML=`<div class="sheet
     carregando(true,'Salvando…');try{await api('trocarSenha',a,n);EU.trocarSenha=false;setEU({eu:EU});md.innerHTML='';baixar(false)}catch(e){carregando(false);telaSenhaNova(String(e.message||e))}})}
 async function iniciar(){aplicarPrefs();if(!GAS){baixar(false);return}if(!PIN){telaEntrar();return}
   if(EU)baixar(false);
-  try{const r=await api('eu');setEU(r);if(EU.trocarSenha){telaSenhaNova();return}if(!pronto)baixar(false);else render(1)}catch(e){falha(e)}
+  try{const r=await api('eu');setEU(r);if(EU.trocarSenha){telaSenhaNova();return}if(!pronto)baixar(false);else render(1);setTimeout(comAtualizar,1500)}catch(e){falha(e)}
   const ini=EU&&EU.prefs&&EU.prefs.inicio;if(ini&&ini!=='inicio'&&!st.stack.length){st.tab=ini;render()}}
 function sairConta(){const tok=PIN;PIN='';try{localStorage.removeItem(K+'-pin');localStorage.removeItem(K+'-eu')}catch(e){}EU=null;if(GAS&&tok&&window.HL_API)chamarServidor('sair',[tok]).catch(()=>{});st.stack=[];telaEntrar('Você saiu deste aparelho.')}
 
 /* ---- tela "Meu perfil" ---- */
 function vPerfil(top){const u=EU||{},a=assinante(),eng=!!u.eng;const pr=u.prefs||{};
   const ok=String(u.crea||'').replace(/\D/g,'').length>=6;
-  return `<div class="card" style="display:flex;gap:14px;align-items:center;padding:16px"><div class="avatar big" aria-hidden="true">${esc(iniciais(u.nome))}</div><div style="min-width:0"><b style="font-size:18px;display:block">${esc(u.nomeCompleto||u.nome||'')}</b><span class="badge" style="margin:4px 0;display:inline-block">${esc(u.cargo||'')}</span><div class="note" style="margin:0;word-break:break-all">${esc(u.email||'')}</div></div></div>
+  return `<div class="card" style="display:flex;gap:14px;align-items:center;padding:16px"><div style="display:flex;flex-direction:column;align-items:center;gap:6px"><div class="avatar big" aria-hidden="true">${avIn(u)}</div><label class="note" style="margin:0;cursor:pointer;text-decoration:underline">${u.foto?'Trocar':'Pôr foto'}<input type="file" accept="image/*" data-foto-arq hidden></label>${u.foto?'<a class="note" href="#" data-foto-tirar style="margin:0">Remover</a>':''}</div><div style="min-width:0"><b style="font-size:18px;display:block">${esc(u.nomeCompleto||u.nome||'')}</b><span class="badge" style="margin:4px 0;display:inline-block">${esc(u.cargo||'')}</span><div class="note" style="margin:0;word-break:break-all">${esc(u.email||'')}</div></div></div>
   <h2>Dados</h2><div class="card"><div class="form" style="padding:12px">
    <label>Nome (como aparece no app)<input data-pf="nome" value="${esc(u.nome||'')}"></label>
    <label>Nome completo (como sai nos documentos)<input data-pf="nomeCompleto" value="${esc(u.nomeCompleto||'')}" placeholder="Ex.: Kaique G. M. Ribeiro"></label>
@@ -3130,7 +3130,7 @@ function vPerfil(top){const u=EU||{},a=assinante(),eng=!!u.eng;const pr=u.prefs|
    <label>Nota fiscal na medição<select data-pref="nf">${[['com','Com nota'],['sem','Sem nota'],['ambos','Os dois']].map(([v,t])=>`<option value="${v}" ${(pr.nf||'com')===v?'selected':''}>${t}</option>`).join('')}</select></label>
    <label>Tamanho do texto<select data-pref="texto">${[['normal','Normal'],['grande','Grande']].map(([v,t])=>`<option value="${v}" ${(pr.texto||'normal')===v?'selected':''}>${t}</option>`).join('')}</select></label></div></div>
   ${pode('equipe')?`<h2>Administração</h2><button class="btn full" data-conta="equipe">${ico('folder')}Equipe e cargos</button>`:''}
-  <h2>Segurança</h2><div class="card" style="padding:12px">${GAS?`<div class="form"><label>Senha atual<input type="password" id="pf-sa" autocomplete="current-password"></label><label>Nova senha<input type="password" id="pf-sn" autocomplete="new-password"></label><button class="btn full" data-conta="trocar-senha">Trocar senha</button></div>`:'<p class="note" style="margin:0">Na versão de teste não tem senha.</p>'}
+  ${GAS?perfilExtras():''}<h2>Segurança</h2><div class="card" style="padding:12px">${GAS?`<div class="form"><label>Senha atual<input type="password" id="pf-sa" autocomplete="current-password"></label><label>Nova senha<input type="password" id="pf-sn" autocomplete="new-password"></label><button class="btn full" data-conta="trocar-senha">Trocar senha</button></div>`:'<p class="note" style="margin:0">Na versão de teste não tem senha.</p>'}
    <button class="btn full" data-conta="sair" style="margin-top:10px;color:var(--bad)">Sair deste aparelho</button></div>
   <p class="note" style="text-align:center;margin-top:16px">Hormigon Lab ${esc(window.HL_VER||'')}</p>`}
 
@@ -3164,7 +3164,7 @@ function vEquipe(top){if(!top.eq&&!top.erro){equipeCarregar(top);return '<div cl
   const eq=top.eq,cs=eq.cargos||[],perms=PERMS_TODAS.length?PERMS_TODAS:Object.keys(PERM_NOMES);
   const opt=(sel)=>cs.map(c=>`<option ${c.nome===sel?'selected':''}>${esc(c.nome)}</option>`).join('');
   return `<h2>Pessoas (${eq.usuarios.length})</h2><div class="card" style="padding:4px 12px">${eq.usuarios.map((u,i)=>`<div style="padding:10px 0;border-bottom:1px solid var(--line,#e5e7eb)">
-     <div style="display:flex;gap:10px;align-items:center"><div class="avatar" aria-hidden="true">${esc(iniciais(u.nome||u.email))}</div><div style="flex:1;min-width:0"><b style="display:block">${esc(u.nome||u.email)}${u.dono?' · dono':''}</b><small class="note" style="margin:0;word-break:break-all">${esc(u.email)}${u.ativo===false?' · <b style="color:var(--bad)">desativado</b>':''}${u.trocarSenha?' · senha provisória':''}${!u.temSenha&&GAS?' · sem senha':''}</small></div></div>
+     <div style="display:flex;gap:10px;align-items:center"><div class="avatar" aria-hidden="true">${avIn(u)}</div><div style="flex:1;min-width:0"><b style="display:block">${esc(u.nome||u.email)}${u.dono?' · dono':''}</b><small class="note" style="margin:0;word-break:break-all">${esc(u.email)}${u.ativo===false?' · <b style="color:var(--bad)">desativado</b>':''}${u.trocarSenha?' · senha provisória':''}${!u.temSenha&&GAS?' · sem senha':''}</small></div></div>
      <div style="display:grid;grid-template-columns:1fr auto auto;gap:8px;margin-top:8px;align-items:center"><select data-eq-cargo="${i}" aria-label="Cargo de ${esc(u.nome||u.email)}" ${u.dono?'disabled':''}>${opt(u.cargo)}</select>
        ${u.dono?'':`<button class="btn" data-eq-ativo="${i}" style="margin:0">${u.ativo===false?'Ativar':'Desativar'}</button><button class="btn" data-eq-senha="${i}" style="margin:0">Nova senha</button>`}</div></div>`).join('')}</div>
   <h2>Cadastrar pessoa</h2><div class="card"><div class="form" style="padding:12px">
@@ -3222,6 +3222,75 @@ document.addEventListener('click',ev=>{if(!GAS)return;for(const [sel,p] of BLOQ)
 new MutationObserver(()=>aplicarPerms()).observe(document.getElementById('view'),{childList:true});
 (()=>{const st2=document.createElement('style');st2.textContent=`.semperm{opacity:.42;filter:grayscale(.6)}.avatar{width:40px;height:40px;border-radius:50%;background:#dbe5fb;color:#1c3887;font:800 15px/40px Manrope,system-ui;text-align:center;flex:none}.avatar.big{width:60px;height:60px;font-size:22px;line-height:60px}
 button.avatar{border:2px solid rgba(255,255,255,.7);padding:0;cursor:pointer;margin-left:10px}`;document.head.appendChild(st2)})();
+
+/* ===== extras: botões voltar/avançar do mouse, foto de perfil, comunicados e notificações ===== */
+const VAPID_PUB='BNfd4G6liuZdHVJt1svZ6YprTant0fl85_Afm5nYEHXwLX90FJcbJvZyid3cMTPVPtNwB3tIhyfzKg2SWp4tdB0';
+/* --- histórico de telas: botões laterais do mouse, Alt+← / Alt+→ --- */
+const HIST={l:[],i:-1,nav:false};
+function histGravar(){const s=JSON.stringify({tab:st.tab,stack:(st.stack||[]).map(x=>{const o={};for(const k in x){const v=x[k];if(v==null||typeof v!=='object'||Array.isArray(v)&&v.every(y=>typeof y!=='object'))o[k]=v}return o})});
+  if(HIST.nav){HIST.nav=false;return}if(HIST.l[HIST.i]===s)return;HIST.l=HIST.l.slice(0,HIST.i+1);HIST.l.push(s);if(HIST.l.length>60)HIST.l.shift();HIST.i=HIST.l.length-1}
+function histIr(d){const j=HIST.i+d;if(j<0||j>=HIST.l.length)return;const s=JSON.parse(HIST.l[j]);HIST.i=j;HIST.nav=true;st.tab=s.tab;st.stack=s.stack;$('#modal').innerHTML='';render()}
+document.addEventListener('mouseup',e=>{if(e.button===3||e.button===4){e.preventDefault();histIr(e.button===3?-1:1)}});
+document.addEventListener('mousedown',e=>{if(e.button===3||e.button===4)e.preventDefault()});
+document.addEventListener('keydown',e=>{if(e.altKey&&(e.key==='ArrowLeft'||e.key==='ArrowRight')&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||'')){e.preventDefault();histIr(e.key==='ArrowLeft'?-1:1)}});
+new MutationObserver(()=>{try{histGravar()}catch(e){}}).observe(document.getElementById('view'),{childList:true});
+
+/* --- foto de perfil --- */
+const avIn=u=>u&&u.foto?`<img src="${u.foto}" alt="">`:esc(iniciais(u&&(u.nome||u.email)));
+async function fotoDeArquivo(file){const bm=await createImageBitmap(file);const L=Math.min(bm.width,bm.height),c=document.createElement('canvas');c.width=c.height=320;
+  c.getContext('2d').drawImage(bm,(bm.width-L)/2,(bm.height-L)/2,L,L,0,0,320,320);return c.toDataURL('image/jpeg',0.85)}
+async function guardarFoto(d){carregando(true,'Salvando foto…');try{if(GAS){const r=await api('salvarFoto',d||'');setEU({eu:r})}else{EU.foto=d||'';salvarEuTeste()}carregando(false);render(1);header();toast(d?'Foto salva':'Foto removida')}catch(e){falha(e)}}
+
+/* --- comunicados no topo do app --- */
+let COM={naoLidos:[],enviados:[],pode:false};let comUlt=0;
+function guardarTok(){try{if(PIN&&'caches' in window)caches.open('hl-tok').then(c=>c.put('tok',new Response(PIN)))}catch(e){}}
+async function comAtualizar(){if(!GAS||!PIN||!EU)return;comUlt=Date.now();guardarTok();try{COM=await api('comunicados');comDesenhar();const top=st.stack[st.stack.length-1];if(top&&top.v==='comunicados')render(1)}catch(e){}}
+const pushPode=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+function comDesenhar(){let b=document.getElementById('comunic');if(!b){b=document.createElement('div');b.id='comunic';const v=document.getElementById('view');v.parentNode.insertBefore(b,v)}
+  const l=COM.naoLidos||[];let h=l.slice(-3).reverse().map(c=>`<div class="comun"><div class="comun-t">📢 ${esc(c.titulo||'Comunicado')}</div>${c.texto?`<div class="comun-x">${esc(c.texto).replace(/\n/g,'<br>')}</div>`:''}<div class="comun-p"><span>${esc(c.de||'')} · ${new Date(c.criado).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</span><button class="btn pri" data-com-lido="${esc(c.id)}">Lido</button></div></div>`).join('');
+  if(l.length>3)h+=`<div class="note" style="text-align:center;margin:0 0 8px">+${l.length-3} comunicado(s) depois destes</div>`;
+  let perg=false;try{perg=!!localStorage.getItem(K+'-notif-perg')}catch(e){}
+  if(!h&&pushPode()&&Notification.permission==='default'&&!perg&&(standalone()||!/iPhone|iPad/.test(navigator.userAgent)))
+    h=`<div class="comun aviso"><div class="comun-x">Receber os avisos da equipe neste aparelho?</div><div class="comun-p"><button class="btn" data-com-notif="nao">Agora não</button><button class="btn pri" data-com-notif="sim">Ativar notificações</button></div></div>`;
+  b.innerHTML=h}
+async function ativarNotif(){if(!pushPode()){toast(/iPhone|iPad/.test(navigator.userAgent)&&!standalone()?'No iPhone, instale o app na Tela de Início (Safari › Compartilhar) e ative por ele.':'Este navegador não recebe notificações.');return false}
+  try{const p=await Notification.requestPermission();if(p!=='granted'){toast('Notificações bloqueadas. Libere nas configurações do aparelho.');return false}
+    const reg=await navigator.serviceWorker.ready;const k=Uint8Array.from(atob(VAPID_PUB.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+    let sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:k});
+    await api('pushRegistrar',sub.endpoint);guardarTok();try{localStorage.setItem(K+'-notif-perg','1')}catch(e){}toast('Notificações ativadas neste aparelho');comDesenhar();render(1);return true}
+  catch(e){toast('Não consegui ativar: '+(e.message||e));return false}}
+function vComunicados(top){const env=COM.enviados||[];
+  return `<h2>Novo comunicado</h2><div class="card"><div class="form" style="padding:12px">
+   <label>Título<input id="cm-t" maxlength="120" placeholder="Ex.: Reunião amanhã às 8h"></label>
+   <label>Mensagem<textarea id="cm-x" rows="4" maxlength="2000" style="width:100%;font:inherit;padding:10px;border-radius:12px;border:1px solid var(--line,#cbd5e1);background:inherit;color:inherit"></textarea></label>
+   <p class="note" style="margin:0">Aparece no topo do app para toda a equipe até cada um clicar em "Lido", e chega notificação em quem ativou.</p>
+   <button class="btn pri full" data-com="enviar">Enviar para todos</button></div></div>
+  <h2>Enviados</h2>${env.length?env.map(c=>`<div class="card" style="padding:12px;margin-bottom:10px"><b>${esc(c.titulo||'Comunicado')}</b>${c.texto?`<div style="margin:4px 0;white-space:pre-wrap">${esc(c.texto)}</div>`:''}
+   <div class="note" style="margin:6px 0 0">${new Date(c.criado).toLocaleString('pt-BR')} · ${esc(c.de)}<br><b>Lido por ${c.lidos.length} de ${c.total}</b>: ${esc(c.lidos.join(', '))}</div>
+   <button class="btn" data-com-apagar="${esc(c.id)}" style="margin-top:8px">Apagar</button></div>`).join(''):'<div class="card"><div class="empty">Nenhum comunicado ainda.</div></div>'}`}
+function perfilExtras(){const np=pushPode()?Notification.permission:'x';
+  return `<h2>Notificações</h2><div class="card" style="padding:12px">${np==='granted'?'<p class="note" style="margin:0 0 8px">Ativadas neste aparelho ✓</p><button class="btn full" data-com="testar">Mandar notificação de teste</button>':np==='denied'?'<p class="note" style="margin:0">Bloqueadas neste aparelho. Libere nas configurações do sistema/navegador.</p>':np==='x'?`<p class="note" style="margin:0">${/iPhone|iPad/.test(navigator.userAgent)?'No iPhone, as notificações funcionam com o app instalado na Tela de Início (Safari › Compartilhar › Adicionar à Tela de Início).':'Este aparelho não recebe notificações.'}</p>`:'<button class="btn pri full" data-com-notif="sim">Ativar notificações neste aparelho</button>'}</div>
+  ${COM.pode?`<h2>Comunicados</h2><button class="btn full" data-com="abrir">📢 Enviar comunicado para a equipe</button>`:''}`}
+document.addEventListener('click',async ev=>{const t=ev.target.closest('[data-com],[data-com-lido],[data-com-notif],[data-com-apagar],[data-foto-tirar]');if(!t)return;ev.preventDefault();ev.stopPropagation();
+  if(t.dataset.comLido){const id=t.dataset.comLido;COM.naoLidos=COM.naoLidos.filter(c=>c.id!==id);comDesenhar();try{COM=await api('comunicadoLido',id);comDesenhar()}catch(e){}return}
+  if(t.dataset.comNotif){if(t.dataset.comNotif==='nao'){try{localStorage.setItem(K+'-notif-perg','1')}catch(e){}comDesenhar();return}await ativarNotif();return}
+  if(t.dataset.comApagar){confirmar('Apagar este comunicado para todos?',async()=>{carregando(true,'Apagando…');try{COM=await api('comunicadoApagar',t.dataset.comApagar);carregando(false);render(1)}catch(e){falha(e)}});return}
+  if('fotoTirar' in t.dataset){confirmar('Remover a foto de perfil?',()=>guardarFoto(''));return}
+  const a=t.dataset.com;
+  if(a==='abrir'){st.stack.push({v:'comunicados'});render();comAtualizar();return}
+  if(a==='testar'){try{const n=await api('pushTestar');toast(n?'Enviada. Deve chegar em alguns segundos.':'Nenhum aparelho seu inscrito. Ative de novo.')}catch(e){falha(e)}return}
+  if(a==='enviar'){const ti=$('#cm-t').value.trim(),tx=$('#cm-x').value.trim();if(!ti&&!tx){toast('Escreva o comunicado.');return}
+    carregando(true,'Enviando…');try{COM=await api('comunicar',ti,tx);carregando(false);render(1);toast(`Comunicado enviado${COM.notificados?` · notificação em ${COM.notificados} aparelho(s)`:''}`)}catch(e){falha(e)}}},true);
+document.addEventListener('change',async ev=>{const t=ev.target;if(!('fotoArq' in t.dataset)||!t.files[0])return;carregando(true,'Lendo a foto…');try{await guardarFoto(await fotoDeArquivo(t.files[0]))}catch(e){falha(e)}});
+setInterval(()=>{if(!document.hidden&&Date.now()-comUlt>80000)comAtualizar()},30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-comUlt>15000)comAtualizar()});
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data==='comunicado')comAtualizar()});
+(()=>{const s=document.createElement('style');s.textContent=`#comunic{max-width:880px;margin:0 auto;padding:0 12px}#comunic:empty{display:none}
+.comun{margin:10px 0 0;padding:12px 14px;border-radius:14px;background:#fff6d6;color:#3b2f00;border:1px solid #f0d36b;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.comun.aviso{background:#e8efff;color:#14296a;border-color:#b9cbf5}.comun-t{font-weight:800;font-size:15px;margin-bottom:4px}.comun-x{font-size:14px;line-height:1.4}
+.comun-p{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;font-size:12px;opacity:.95}.comun-p .btn{margin:0;min-height:36px;padding:6px 16px;width:auto}
+.avatar img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}`;document.head.appendChild(s)})();
 
 /* ===================== Assinatura nos documentos gerados =====================
    Os modelos da empresa vêm com o Engº Atair (nome, CREA e a assinatura dele em imagem).
@@ -3317,7 +3386,7 @@ if(!GAS){const b=document.createElement('div');b.textContent='MODO TESTE · o qu
 }
 </script>
 <script>/* ---- app instalado: registro, botão "Instalar" e aviso de versão nova ---- */
-(function(){const VER='2026.12.21-4';window.HL_VER=VER;
+(function(){const VER='2026.12.21-5';window.HL_VER=VER;
  const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
  if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(reg=>{
    reg.addEventListener('updatefound',()=>{const n=reg.installing;n&&n.addEventListener('statechange',()=>{if(n.state==='activated'&&navigator.serviceWorker.controller)avisoNovo()})})}).catch(()=>{})}
