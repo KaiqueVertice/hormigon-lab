@@ -1968,7 +1968,7 @@ return `<div class="form">${`<label>Energia<select data-b="proctor.energia">${Ob
 <div class="form" style="padding:12px 14px">${inp(`proctor.pontos.${i}.cap`,'Cápsula nº',a)}${inp(`proctor.pontos.${i}.cil`,'Cilindro do CBR nº (se o ponto foi num cilindro de CBR)',a)}${inp(`proctor.pontos.${i}.pcs`,'Cilindro + solo úmido (g)',a)}${inp(`proctor.pontos.${i}.cu`,'Cápsula + solo úmido (g)',a)}${inp(`proctor.pontos.${i}.cs`,'Cápsula + solo seco (g)',a)}${inp(`proctor.pontos.${i}.tara`,'Peso da cápsula (g)',a)}</div></div>`).join('')}
 ${p.pontos.length<5?`<button class="btn full" data-s-add="proctor.pontos">${plus}Adicionar ponto</button>`:''}
 <div class="res card" id="res" style="margin-top:14px;padding:14px"></div>
-<h2>Calculadora de água</h2><div class="card" style="padding:14px"><div class="form"><div id="agua" style="grid-column:1/-1"></div><details style="grid-column:1/-1;margin-top:4px"><summary style="cursor:pointer;font-weight:700;padding:6px 0">Ajustar (opcional): massa por ponto, umidade higroscópica, ótima estimada</summary><div class="form" style="margin-top:8px">${inp('proctor.agua.massa','Solo por ponto (g, úmido)',a,'placeholder="3000"')}${inp('proctor.agua.w0','Umidade higroscópica (%)',a,'placeholder="ou pelas cápsulas abaixo"')}${[1,2].map(k=>inp('proctor.agua.hc'+k,'Higroscópica · cápsula '+k+' nº',a)+inp('proctor.agua.hu'+k,'Cápsula '+k+': peso bruto úmido (g)',a)+inp('proctor.agua.hs'+k,'Cápsula '+k+': peso bruto seco (g)',a)+inp('proctor.agua.ht'+k,'Cápsula '+k+': tara (g, se não zerou a balança)',a)).join('')}${inp('proctor.agua.west','Umidade ótima estimada (%)',a,'placeholder="se ainda não tem curva"')}</div></details></div></div>
+<h2>Calculadora de água</h2><div class="card" style="padding:14px"><div class="form"><div id="agua" style="grid-column:1/-1"></div><details style="grid-column:1/-1;margin-top:4px"><summary style="cursor:pointer;font-weight:700;padding:6px 0">Ajustar: umidade higroscópica (cápsulas), massa por ponto, ótima estimada</summary><div class="form" style="margin-top:8px">${inp('proctor.agua.massa','Solo por ponto (g, úmido)',a,'placeholder="3000"')}${inp('proctor.agua.w0','Umidade higroscópica (%)',a,'placeholder="ou pelas cápsulas abaixo"')}${[1,2].map(k=>inp('proctor.agua.hc'+k,'Higroscópica · cápsula '+k+' nº',a)+inp('proctor.agua.hu'+k,'Cápsula '+k+': peso bruto úmido (g)',a)+inp('proctor.agua.hs'+k,'Cápsula '+k+': peso bruto seco (g)',a)+inp('proctor.agua.ht'+k,'Cápsula '+k+': tara (g, se não zerou a balança)',a)).join('')}${inp('proctor.agua.west','Umidade ótima estimada (%)',a,'placeholder="se ainda não tem curva"')}</div></details></div></div>
 ${como('proctor')}
 <div class="btns"><button class="btn pri" data-s-rel="proctor"><svg viewBox="0 0 24 24"><use href="#i-doc"/></svg>Relatório do Proctor</button></div>`}
 /* umidade higroscópica: digitada ou calculada pelas 2 cápsulas (como na planilha: água / peso seco, média das duas) */
@@ -1976,16 +1976,16 @@ function higCaps(ag){ag=ag||{};return [1,2].map(k=>{const cap=ag['hc'+k]||'';let
 function w0De(ag){ag=ag||{};const w=nz(ag.w0);if(ok_(w))return w;const L=higCaps(ag).filter(c=>ok_(c.pbu)&&ok_(c.pbs)&&c.pbs>(ok_(c.tara)?c.tara:0)).map(c=>(c.pbu-c.pbs)/(c.pbs-(ok_(c.tara)?c.tara:0))*100);return L.length?L.reduce((a,b)=>a+b,0)/L.length:NaN}
 /* ótima estimada pelo tipo de solo, só para orientar a água enquanto não há curva */
 function wotTipo(t){t=norm(t||'');return /argil/.test(t)?(/aren/.test(t)?20:25):/silt/.test(t)?(/aren/.test(t)?16:20):/pedregul|brita|bgs/.test(t)?7:/are/.test(t)?11:NaN}
-function aguaHTML(p,r,a){const ag=p.agua||{};const M=ok_(nz(ag.massa))?nz(ag.massa):3000;let w0=w0De(ag);const temHig=ok_(w0);if(!temHig)w0=0;
+function aguaHTML(p,r,a){const ag=p.agua||{};const M=ok_(nz(ag.massa))?nz(ag.massa):3000;let w0=w0De(ag),fonteH=ok_(w0)?'':null;if(!ok_(w0)&&a&&a.gran&&a.gran.modo==='parcial'){try{const g0=calcGran(a.gran)[0];if(g0&&ok_(g0.w)){w0=g0.w;fonteH=' (da granulometria desta amostra)'}}catch(e){}}const temHig=ok_(w0);if(!temHig)w0=0;
   const vt=r.val.slice().sort((x,y)=>x.w-y.w);let base,origem;
   if(r.fit&&r.fit.fit){base=r.fit.w;origem='pela curva dos pontos ensaiados'}
   else if(ok_(nz(ag.west))){base=nz(ag.west);origem='pela umidade ótima que você informou'}
   else if(ok_(wotTipo(a&&a.tipo))){base=wotTipo(a.tipo);origem=`estimada pelo tipo de solo (${esc(a.tipo)})`}
   else{base=15;origem='estimada (informe o tipo de solo para afinar)'}
   const wo=Math.round(base*2)/2,seca=M/(1+w0/100);
-  return `<p class="note" style="margin-top:0">Ótima ≈ <b>${f2(wo,1)}%</b>, ${origem}. Para <b>${f2(M,0)} g</b> de solo por ponto${temHig?`, com umidade higroscópica de ${f2(w0,1)}%`:''}:</p>${[-4,-2,0,2,4].map(d=>{const t=wo+d;const feito=r.val.some(x=>Math.abs(x.w-t)<1);const agua=seca*(t-w0)/100;
+  return `<p class="note" style="margin-top:0">Ótima ≈ <b>${f2(wo,1)}%</b>, ${origem}. Para <b>${f2(M,0)} g</b> de solo por ponto${temHig?`, com umidade higroscópica de ${f2(w0,1)}%${fonteH||''}`:''}:</p>${[-4,-2,0,2,4].map(d=>{const t=wo+d;const feito=r.val.some(x=>Math.abs(x.w-t)<1);const agua=seca*(t-w0)/100;
   return `<div class="agua-row ${feito?'done':''}"><span><b>${f2(t,1)}%</b> ${d<0?'(abaixo)':d>0?'(acima)':'(ótima)'}</span><span>${agua>0?`<b>${f2(agua,0)} ml</b> de água`:'secar a amostra'}</span><span class="badge ${feito?'ok':''}">${feito?'já ensaiado':'falta'}</span></div>`}).join('')}
-  <p class="note">${temHig?'':'Sem a umidade higroscópica o app considera o solo seco ao ar: se ele estiver úmido, ponha um pouco menos de água. '}A sugestão se ajusta sozinha quando os pontos forem lançados.</p>`}
+  <p class="note">${temHig?'':'Falta a umidade higroscópica (a mesma da planilha de granulometria: 1 ou 2 cápsulas com a amostra como chegou, pesada antes e depois da estufa). Lance em "Ajustar" abaixo ou na granulometria desta amostra, que o app usa aqui sozinho. Enquanto isso, considera o solo seco ao ar. '}A sugestão se ajusta sozinha quando os pontos forem lançados.</p>`}
 
 function abaCBR(a){a.cbr=a.cbr||{ini:'',dias:'3',h:'125,85',K:'0,101357',cps:[]};const c=a.cbr;const dias=parseInt(c.dias,10)||3;
 c.cps.forEach(cp=>{cp.L=cp.L||[];while(cp.L.length<dias+1)cp.L.push('');cp.pen=cp.pen||[];while(cp.pen.length<PEN.length)cp.pen.push('')});
@@ -3408,7 +3408,7 @@ if(!GAS){const b=document.createElement('div');b.textContent='MODO TESTE · o qu
 }
 </script>
 <script>/* ---- app instalado: registro, botão "Instalar" e aviso de versão nova ---- */
-(function(){const VER='2026.12.21-6';window.HL_VER=VER;
+(function(){const VER='2026.12.21-7';window.HL_VER=VER;
  const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
  if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(reg=>{
    reg.addEventListener('updatefound',()=>{const n=reg.installing;n&&n.addEventListener('statechange',()=>{if(n.state==='activated'&&navigator.serviceWorker.controller)avisoNovo()})})}).catch(()=>{})}
