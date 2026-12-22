@@ -1421,7 +1421,13 @@ const api0=(fn,...args)=>new Promise((ok,erro)=>{if(!GAS){if(LOCAL[fn]){try{ok(L
 const pastaDe=oid=>{const c=cliDe(oid),o=c?.obras.find(x=>x.id===oid);return o?.pasta||oid};
 function falha(e){const m=String(e&&e.message||e);if(/PIN|SESSAO/.test(m)){PIN='';try{localStorage.removeItem(K+'-pin')}catch(x){}telaEntrar(/SESSAO/.test(m)?'Entre de novo para continuar.':'');return}carregando(false);toast('Erro: '+m.slice(0,140))}
 function carregando(on,txt){let el=$('#loading');if(!on){el?.remove();return}if(!el){el=document.createElement('div');el.id='loading';el.className='sheetbg';el.style.alignItems='center';document.body.appendChild(el)}el.innerHTML=`<div class="sheet" style="border-radius:20px;max-width:360px;text-align:center"><div class="spin"></div><b>${esc(txt||'Carregando…')}</b><p class="note">Falando com o Google Drive</p></div>`}
-function sync(id){const o=ob(id);save();return api('salvarObra',id,o).then(r=>{if(r.conflito){db.obras[id]=r.obra;save();render(1);toast('Outra pessoa mexeu nesta obra. Recarreguei: confira e refaça a última ação.');return false}o.rev=r.rev;save();return true}).catch(e=>{falha(e);return false})}
+const DEV=(()=>{try{let d=localStorage.getItem(K+'-dev');if(!d){d=Math.random().toString(36).slice(2,12);localStorage.setItem(K+'-dev',d)}return d}catch(e){return 'x'+Math.random().toString(36).slice(2,10)}})();
+const SQ={};
+function sync(id){const q=SQ[id]||(SQ[id]={run:null,de:false});if(q.run){q.de=true;return q.run}
+  q.run=(async()=>{let ok=true;do{q.de=false;const o=ob(id);if(!o)break;save();
+      try{const r=await api('salvarObra',id,Object.assign({},o,{dev:DEV,quem:EU&&EU.nome||''}));
+        if(r.conflito){db.obras[id]=r.obra;save();render(1);toast(`${r.quem?r.quem:'Outra pessoa'} mexeu nesta obra agora há pouco. Recarreguei: confira e refaça a última ação.`);ok=false;break}
+        o.rev=r.rev;save()}catch(e){falha(e);ok=false;break}}while(q.de);q.run=null;return ok})();return q.run}
 function baixar(forcar){carregando(true,forcar?'Atualizando do Drive…':'Abrindo o app…');api('carregar',!!forcar).then(r=>{const vr=db.varredura;db=r;db.varredura=vr;save();pronto=true;carregando(false);render(1);if(forcar)toast('Lista atualizada do Drive');sincCert(false)}).catch(falha)}
 function barra(t){let b=$('#sinc');if(!t){b?.remove();return}if(!b){b=document.createElement('div');b.id='sinc';b.className='sinc';document.body.appendChild(b)}b.innerHTML=`<span class="spin2"></span>${esc(t)}`}
 let sincRodando=false;let ultSinc=0;
@@ -3467,7 +3473,7 @@ if(!GAS){const b=document.createElement('div');b.textContent='MODO TESTE · o qu
 }
 </script>
 <script>/* ---- app instalado: registro, botão "Instalar" e aviso de versão nova ---- */
-(function(){const VER='2026.12.21-15';window.HL_VER=VER;
+(function(){const VER='2026.12.21-16';window.HL_VER=VER;
  const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
  if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(reg=>{
    reg.addEventListener('updatefound',()=>{const n=reg.installing;n&&n.addEventListener('statechange',()=>{if(n.state==='activated'&&navigator.serviceWorker.controller)avisoNovo()})})}).catch(()=>{})}
