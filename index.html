@@ -2992,10 +2992,16 @@ const SGEN=(()=>{
     const cols=c=>{let n=0;for(const ch of c)n=n*26+ch.charCodeAt(0)-64;return n},letra=n=>{let s='';while(n){const m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=(n-m-1)/26}return s};
     const faixa=ref=>{const r=ref.replace(/^.*!/,'').replace(/\$/g,'');const [a,b]=r.split(':');const pa=a.match(/([A-Z]+)(\d+)/),pb=(b||a).match(/([A-Z]+)(\d+)/);const L=[];
       for(let c=cols(pa[1]);c<=cols(pb[1]);c++)for(let k=+pa[2];k<=+pb[2];k++)L.push(val(letra(c)+k));return L};
+    const subRef=(f,i0,i1)=>{const m=f.match(/^(.*!)?\$?([A-Z]+)\$?(\d+)(?::\$?([A-Z]+)\$?(\d+))?$/);if(!m||!m[4])return f;const pre=m[1]||'';
+      if(m[3]===m[5]){const c0=cols(m[2]);return `${pre}$${letra(c0+i0)}$${m[3]}:$${letra(c0+i1)}$${m[3]}`}
+      if(m[2]===m[4]){const r0=+m[3];return `${pre}$${m[2]}$${r0+i0}:$${m[2]}$${r0+i1}`}return f};
+    const aparaSer=ser=>{const refs=[];ser.replace(/<c:(xVal|yVal|val|cat)>[\s\S]*?<c:f>([^<]*)<\/c:f>/g,(m,t,f)=>{refs.push(f.replace(/&apos;/g,"'"));return m});if(!refs.length)return ser;
+      let Ls;try{Ls=refs.map(faixa)}catch(e){return ser}const n=Math.min(...Ls.map(l=>l.length));if(n<2)return ser;const ok=i=>Ls.every(l=>l[i]!=null);let i0=0,i1=n-1;while(i0<n&&!ok(i0))i0++;while(i1>=0&&!ok(i1))i1--;
+      if(i1<i0||(i0===0&&i1===n-1))return ser;return ser.replace(/<c:f>([^<]*)<\/c:f>/g,(m,f)=>`<c:f>${subRef(f.replace(/&apos;/g,"'"),i0,i1).replace(/'/g,'&apos;')}</c:f>`)};
     const passo=(lo,hi,n)=>{const raw=(hi-lo)/n;const p=Math.pow(10,Math.floor(Math.log10(raw)));return [1,2,2.5,5,10].map(m=>m*p).find(x=>x>=raw*0.999)};
     for(const nome of Object.keys(f).filter(k=>/^xl\/charts\/chart\d+\.xml$/.test(k))){let s=dec.decode(f[nome]);const X=[],Y=[];
       let serN=0;/* a escala vem da 1ª série (as outras são linhas auxiliares do modelo) */
-      s=s.replace(/<c:ser>[\s\S]*?<\/c:ser>/g,ser=>{const r=ser.replace(/<c:(xVal|yVal|val|cat)>([\s\S]*?)<\/c:\1>/g,(m,tag,inner)=>{const ref=(inner.match(/<c:f>([^<]*)<\/c:f>/)||[])[1];if(!ref||!/<c:numCache>/.test(inner))return m;
+      s=s.replace(/<c:ser>[\s\S]*?<\/c:ser>/g,ser=>{ser=aparaSer(ser);const r=ser.replace(/<c:(xVal|yVal|val|cat)>([\s\S]*?)<\/c:\1>/g,(m,tag,inner)=>{const ref=(inner.match(/<c:f>([^<]*)<\/c:f>/)||[])[1];if(!ref||!/<c:numCache>/.test(inner))return m;
         const L=faixa(ref.replace(/&apos;/g,"'"));if(!serN)(tag==='yVal'||tag==='val'?Y:X).push(...L.filter(v=>v!=null));
         const pts=L.map((v,i)=>v==null?'':`<c:pt idx="${i}"><c:v>${v}</c:v></c:pt>`).join('');
         return `<c:${tag}>`+inner.replace(/<c:numCache>[\s\S]*?<\/c:numCache>/,m2=>{const fc=(m2.match(/<c:formatCode>[\s\S]*?<\/c:formatCode>/)||[''])[0];return `<c:numCache>${fc}<c:ptCount val="${L.length}"/>${pts}</c:numCache>`})+`</c:${tag}>`});serN++;return r});
@@ -3451,7 +3457,7 @@ if(!GAS){const b=document.createElement('div');b.textContent='MODO TESTE · o qu
 }
 </script>
 <script>/* ---- app instalado: registro, botão "Instalar" e aviso de versão nova ---- */
-(function(){const VER='2026.12.21-13';window.HL_VER=VER;
+(function(){const VER='2026.12.21-14';window.HL_VER=VER;
  const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
  if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(reg=>{
    reg.addEventListener('updatefound',()=>{const n=reg.installing;n&&n.addEventListener('statechange',()=>{if(n.state==='activated'&&navigator.serviceWorker.controller)avisoNovo()})})}).catch(()=>{})}
