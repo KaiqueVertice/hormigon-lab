@@ -1532,7 +1532,7 @@ ${rompSemana()}<h2>Obras em andamento</h2>${ativas.map(obraCard).join('')||'<div
 }
 
 function vPick(dest){
-return `<div class="search"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/></svg><input id="busca2" type="search" placeholder="Buscar cliente ou obra" autocomplete="off" aria-label="Buscar cliente ou obra"></div>
+return `${String(dest||'').startsWith('ens:')?pickEnsTopo(dest):''}<div class="search"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/></svg><input id="busca2" type="search" placeholder="Buscar cliente ou obra" autocomplete="off" aria-label="Buscar cliente ou obra"></div>
 <div style="display:flex;gap:8px"><button class="btn pri" style="flex:1" data-go="novo-cli">${plus}Novo cliente</button><button class="btn" data-go="atualizar" aria-label="Atualizar do Drive"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button></div>
 <p class="note">${db.clientes.length} clientes na pasta do Drive. Cada obra é uma subpasta do cliente. O app lê sozinho os certificados novos ou alterados ao abrir.${GAS?' <button class="linkbtn" data-go="reler">Reler todos os certificados</button>':''}</p>
 <div id="pk">${db.clientes.slice().sort((a,b)=>a.nome.localeCompare(b.nome,'pt')).map(c=>`<div class="cli" data-s="${esc(norm(c.nome))}"><div class="cli-h"><svg width="22" height="22"><use href="#i-folder"/></svg><b>${esc(c.nome)}</b><small>${c.obras.length} obra${c.obras.length===1?'':'s'}</small></div>
@@ -1853,7 +1853,7 @@ if(a<0&&w>=Math.min(...xs)-0.5&&w<=Math.max(...xs)+0.5)return{a,b,c,w,g:c-b*b/(4
 return{a,b,c,w:best.w,g:best.gd,fit:false};
 }
 function calcProctor(p){const pc=nz(p.pc),V=nz(p.vol);
-const pts=(p.pontos||[]).map(x=>{const pcx=ok_(nz(x.pc))?nz(x.pc):pc,Vx=ok_(nz(x.vol))?nz(x.vol):V;const gh=(nz(x.pcs)-pcx)/Vx;const w=wCap(x.cu,x.cs,x.tara);const gd=gh/(1+w/100);return{w,gh,gd,ok:ok_(w)&&ok_(gd)&&gd>0}});
+const pts=(p.pontos||[]).map(x=>{const pcx=ok_(nz(x.pc))?nz(x.pc):pc,Vx=ok_(nz(x.vol))?nz(x.vol):V;const gh=(nz(x.pcs)-pcx)/Vx;const w=wCap(x.cu,x.cs,x.tara);const gd=gh/(1+w/100);return{w,gh,gd,ok:ok_(w)&&ok_(gd)&&w>0&&w<150&&gd>0.6&&gd<3,inc:!(ok_(nz(x.pcs))&&ok_(nz(x.cu))&&ok_(nz(x.cs))&&ok_(nz(x.tara)))}});
 const val=pts.filter(x=>x.ok);const todos=val.length>=3?fitQ(val):null;
 /* umidade ótima e massa máxima: parábola pelos 3 pontos em volta do maior (como se traça a curva à mão); a curva com todos os pontos só serve para achar ponto fora */
 const fit=(()=>{if(val.length<4)return todos;const o=val.slice().sort((a,b)=>a.w-b.w);const i=o.reduce((m,x,k)=>x.gd>o[m].gd?k:m,0);const k0=Math.max(0,Math.min(i-1,o.length-3));const f=fitQ(o.slice(k0,k0+3));return f&&f.fit&&f.g>=o[i].gd-1e-9?f:todos})();
@@ -1953,33 +1953,39 @@ const abas=[['proctor','Proctor'],['cbr','CBR'],['lim','Limites'],['gran','Granu
 let h=`<div class="form">${txt('nome','Amostra',a)}${txt('origem','Origem (estaca, jazida, local)',a)}${txt('tipo','Tipo de solo',a,'placeholder="Argila siltosa arenosa"')}<label>Data da coleta<input type="date" data-b="data" value="${esc(a.data||'')}"></label></div>
 <div class="seg wide" role="tablist" style="margin:14px 0">${abas.map(([k,l])=>`<button data-s-aba="${k}" aria-pressed="${k===aba}">${l}</button>`).join('')}</div>`;
 if(aba==='proctor')h+=abaProctor(a);if(aba==='cbr')h+=abaCBR(a);if(aba==='lim')h+=abaLim(a);if(aba==='gran')h+=abaGran(a);
-return h}
+return h+'<button class="btn full" data-am-del style="margin-top:22px;color:var(--bad)">Excluir esta amostra</button>'}
 
 function abaProctor(a){if(!a.proctor){const c=equipProctor();a.proctor={energia:'Normal',pc:c?c.peso:'',vol:c?c.vol:'',cil:c?c.n:'',pontos:[],agua:{}}}const p=a.proctor;if(!p.pc&&!p.vol&&!p.cil){const c=equipProctor();if(c){p.cil=c.n;p.pc=c.peso;p.vol=c.vol}}while(p.pontos.length<3)p.pontos.push({});
 resAtual=()=>{const r=calcProctor(p);const el=$('#res');if(!el)return;
 el.innerHTML=`<div class="duo2"><div><span>Umidade ótima</span><b>${r.fit?f2(r.fit.w,1)+'%':'–'}</b></div><div><span>Massa esp. máx. seca</span><b>${r.fit?f3(r.fit.g):'–'} <small>g/cm³</small></b></div></div>
 <div class="fig2">${grafProctor(r)}</div>
 <p class="note">${r.val.length} ponto${r.val.length===1?'':'s'} ensaiado${r.val.length===1?'':'s'}.${r.val.length<3?' Lance pelo menos 3 pontos.':''}${r.fit&&!r.fit.fit?' A curva não fechou um pico: confira os pontos ou bata mais um do lado que falta.':''}${r.fora.length?` <b style="color:var(--bad)">Ponto ${r.fora.map(i=>i+1).join(', ')} fora da curva: confira a pesagem.</b>`:''}</p>
-${r.pts.map((x,i)=>`<div class="pt-res"><span>Ponto ${i+1}</span><span>w ${f2(x.w,1)}%</span><span>γd ${f3(x.gd)}</span></div>`).join('')}`;
-const ag=$('#agua');if(ag)ag.innerHTML=aguaHTML(p,r)};
+${r.pts.map((x,i)=>`<div class="pt-res"><span>Ponto ${i+1}</span>${x.ok?`<span>w ${f2(x.w,1)}%</span><span>γd ${f3(x.gd)}</span>`:x.inc?'<span style="color:var(--mute)">aguardando pesagem</span><span></span>':'<span style="color:var(--bad)">valor impossível: confira as pesagens</span><span></span>'}</div>`).join('')}`;
+const ag=$('#agua');if(ag)ag.innerHTML=aguaHTML(p,r,a)};
 setTimeout(resAtual,0);
 return `<div class="form">${`<label>Energia<select data-b="proctor.energia">${Object.keys(ENERGIAS).map(e=>`<option ${p.energia===e?'selected':''}>${e}</option>`).join('')}</select></label>`}${inp('proctor.cil','Cilindro nº',a)}${inp('proctor.pc','Peso do cilindro (g)',a)}${inp('proctor.vol','Volume do cilindro (cm³)',a)}</div>
 <h2>Pontos</h2>${p.pontos.map((x,i)=>`<div class="mold"><div class="mold-h">${ico('lab')}<div style="flex:1"><b>Ponto ${i+1}</b><small>cápsula e pesagem do cilindro</small></div>${i===p.pontos.length-1&&p.pontos.length>1?`<button class="btn" data-s-rm="proctor.pontos" style="min-height:40px;padding:0 12px">Remover</button>`:''}</div>
 <div class="form" style="padding:12px 14px">${inp(`proctor.pontos.${i}.cap`,'Cápsula nº',a)}${inp(`proctor.pontos.${i}.cil`,'Cilindro do CBR nº (se o ponto foi num cilindro de CBR)',a)}${inp(`proctor.pontos.${i}.pcs`,'Cilindro + solo úmido (g)',a)}${inp(`proctor.pontos.${i}.cu`,'Cápsula + solo úmido (g)',a)}${inp(`proctor.pontos.${i}.cs`,'Cápsula + solo seco (g)',a)}${inp(`proctor.pontos.${i}.tara`,'Peso da cápsula (g)',a)}</div></div>`).join('')}
 ${p.pontos.length<5?`<button class="btn full" data-s-add="proctor.pontos">${plus}Adicionar ponto</button>`:''}
 <div class="res card" id="res" style="margin-top:14px;padding:14px"></div>
-<h2>Calculadora de água</h2><div class="card" style="padding:14px"><div class="form">${inp('proctor.agua.massa','Solo por ponto (g, úmido)',a,'placeholder="3000"')}${inp('proctor.agua.w0','Umidade higroscópica (%)',a,'placeholder="ou pelas cápsulas abaixo"')}${[1,2].map(k=>inp('proctor.agua.hc'+k,'Higroscópica · cápsula '+k+' nº',a)+inp('proctor.agua.hu'+k,'Cápsula '+k+': peso bruto úmido (g)',a)+inp('proctor.agua.hs'+k,'Cápsula '+k+': peso bruto seco (g)',a)+inp('proctor.agua.ht'+k,'Cápsula '+k+': tara (g, se não zerou a balança)',a)).join('')}${inp('proctor.agua.west','Umidade ótima estimada (%)',a,'placeholder="se ainda não tem curva"')}</div><div id="agua"></div></div>
+<h2>Calculadora de água</h2><div class="card" style="padding:14px"><div class="form"><div id="agua" style="grid-column:1/-1"></div><details style="grid-column:1/-1;margin-top:4px"><summary style="cursor:pointer;font-weight:700;padding:6px 0">Ajustar (opcional): massa por ponto, umidade higroscópica, ótima estimada</summary><div class="form" style="margin-top:8px">${inp('proctor.agua.massa','Solo por ponto (g, úmido)',a,'placeholder="3000"')}${inp('proctor.agua.w0','Umidade higroscópica (%)',a,'placeholder="ou pelas cápsulas abaixo"')}${[1,2].map(k=>inp('proctor.agua.hc'+k,'Higroscópica · cápsula '+k+' nº',a)+inp('proctor.agua.hu'+k,'Cápsula '+k+': peso bruto úmido (g)',a)+inp('proctor.agua.hs'+k,'Cápsula '+k+': peso bruto seco (g)',a)+inp('proctor.agua.ht'+k,'Cápsula '+k+': tara (g, se não zerou a balança)',a)).join('')}${inp('proctor.agua.west','Umidade ótima estimada (%)',a,'placeholder="se ainda não tem curva"')}</div></details></div></div>
 ${como('proctor')}
 <div class="btns"><button class="btn pri" data-s-rel="proctor"><svg viewBox="0 0 24 24"><use href="#i-doc"/></svg>Relatório do Proctor</button></div>`}
 /* umidade higroscópica: digitada ou calculada pelas 2 cápsulas (como na planilha: água / peso seco, média das duas) */
-function higCaps(ag){ag=ag||{};return [1,2].map(k=>({cap:ag['hc'+k]||'',pbu:nz(ag['hu'+k]),pbs:nz(ag['hs'+k]),tara:nz(ag['ht'+k])}))}
+function higCaps(ag){ag=ag||{};return [1,2].map(k=>{const cap=ag['hc'+k]||'';let t=nz(ag['ht'+k]);if(!ok_(t)&&cap){const c=eqAchar(EQUIP.caps,cap);if(c)t=nz(c.tara)}return {cap,pbu:nz(ag['hu'+k]),pbs:nz(ag['hs'+k]),tara:t}})}
 function w0De(ag){ag=ag||{};const w=nz(ag.w0);if(ok_(w))return w;const L=higCaps(ag).filter(c=>ok_(c.pbu)&&ok_(c.pbs)&&c.pbs>(ok_(c.tara)?c.tara:0)).map(c=>(c.pbu-c.pbs)/(c.pbs-(ok_(c.tara)?c.tara:0))*100);return L.length?L.reduce((a,b)=>a+b,0)/L.length:NaN}
-function aguaHTML(p,r){const ag=p.agua||{};const M=nz(ag.massa),w0=w0De(ag);const base=r.fit&&r.fit.fit?r.fit.w:nz(ag.west);
-if(!ok_(M)||!ok_(w0))return '<p class="note">Informe a massa de solo por ponto e a umidade higroscópica.</p>';
-if(!ok_(base))return '<p class="note">Lance 3 pontos (ou a umidade ótima estimada) para o app sugerir as umidades de cada ponto.</p>';
-const wo=Math.round(base*2)/2;const seca=M/(1+w0/100);
-return `<p class="note">${r.fit&&r.fit.fit?'Pela curva dos pontos ensaiados':'Pela umidade ótima estimada'}, ótima ≈ ${f2(wo,1)}%. Pontos a cada 2%:</p>${[-4,-2,0,2,4].map(d=>{const t=wo+d;const feito=r.val.some(x=>Math.abs(x.w-t)<1);const agua=seca*(t-w0)/100;
-return `<div class="agua-row ${feito?'done':''}"><span><b>${f2(t,1)}%</b> ${d<0?'(abaixo)':d>0?'(acima)':'(ótima)'}</span><span>${agua>0?`<b>${f2(agua,0)} g</b> de água`:'secar a amostra'}</span><span class="badge ${feito?'ok':''}">${feito?'já ensaiado':'falta'}</span></div>`}).join('')}<p class="note">Água ≈ massa seca × (umidade alvo − higroscópica). 1 g de água ≈ 1 ml.</p>`}
+/* ótima estimada pelo tipo de solo, só para orientar a água enquanto não há curva */
+function wotTipo(t){t=norm(t||'');return /argil/.test(t)?(/aren/.test(t)?20:25):/silt/.test(t)?(/aren/.test(t)?16:20):/pedregul|brita|bgs/.test(t)?7:/are/.test(t)?11:NaN}
+function aguaHTML(p,r,a){const ag=p.agua||{};const M=ok_(nz(ag.massa))?nz(ag.massa):3000;let w0=w0De(ag);const temHig=ok_(w0);if(!temHig)w0=0;
+  const vt=r.val.slice().sort((x,y)=>x.w-y.w);let base,origem;
+  if(r.fit&&r.fit.fit){base=r.fit.w;origem='pela curva dos pontos ensaiados'}
+  else if(ok_(nz(ag.west))){base=nz(ag.west);origem='pela umidade ótima que você informou'}
+  else if(ok_(wotTipo(a&&a.tipo))){base=wotTipo(a.tipo);origem=`estimada pelo tipo de solo (${esc(a.tipo)})`}
+  else{base=15;origem='estimada (informe o tipo de solo para afinar)'}
+  const wo=Math.round(base*2)/2,seca=M/(1+w0/100);
+  return `<p class="note" style="margin-top:0">Ótima ≈ <b>${f2(wo,1)}%</b>, ${origem}. Para <b>${f2(M,0)} g</b> de solo por ponto${temHig?`, com umidade higroscópica de ${f2(w0,1)}%`:''}:</p>${[-4,-2,0,2,4].map(d=>{const t=wo+d;const feito=r.val.some(x=>Math.abs(x.w-t)<1);const agua=seca*(t-w0)/100;
+  return `<div class="agua-row ${feito?'done':''}"><span><b>${f2(t,1)}%</b> ${d<0?'(abaixo)':d>0?'(acima)':'(ótima)'}</span><span>${agua>0?`<b>${f2(agua,0)} ml</b> de água`:'secar a amostra'}</span><span class="badge ${feito?'ok':''}">${feito?'já ensaiado':'falta'}</span></div>`}).join('')}
+  <p class="note">${temHig?'':'Sem a umidade higroscópica o app considera o solo seco ao ar: se ele estiver úmido, ponha um pouco menos de água. '}A sugestão se ajusta sozinha quando os pontos forem lançados.</p>`}
 
 function abaCBR(a){a.cbr=a.cbr||{ini:'',dias:'3',h:'125,85',K:'0,101357',cps:[]};const c=a.cbr;const dias=parseInt(c.dias,10)||3;
 c.cps.forEach(cp=>{cp.L=cp.L||[];while(cp.L.length<dias+1)cp.L.push('');cp.pen=cp.pen||[];while(cp.pen.length<PEN.length)cp.pen.push('')});
@@ -2058,7 +2064,7 @@ ${e.wmodo==='capsula'?inp(`ens.${i}.cap`,'Cápsula nº',b)+inp(`ens.${i}.cu`,'C�
 ${(b.ens||[]).length<5?`<button class="btn full" data-s-add="ens">${plus}Adicionar ensaio</button>`:''}
 ${txt('obs','Observação',b,'class="w"')}
 ${como('dens')}
-<div class="btns"><button class="btn pri" data-s-rel="dens"><svg viewBox="0 0 24 24"><use href="#i-doc"/></svg>Boletim de densidade</button></div>`}
+<div class="btns"><button class="btn pri" data-s-rel="dens"><svg viewBox="0 0 24 24"><use href="#i-doc"/></svg>Boletim de densidade</button></div><button class="btn full" data-dens-del style="margin-top:22px;color:var(--bad)">Excluir este boletim</button>`}
 
 /* ---------- relatórios no modelo ---------- */
 function cabSolos(o,titulo,norma,extra=''){return `<div class="top"><img src="${LOGO}" alt="Hormigon"><div class="tt">LABORATÓRIO DE ANÁLISE DE SOLOS<small style="font-size:14px;margin-top:6px">${titulo}</small><small>${norma}</small></div></div>${extra}
@@ -2264,15 +2270,31 @@ function abrirEnsaio(id,k){db.obraAtual=id;save();const o=ob(id);if(!o){st.stack
   if(k==='mold'){st.stack=[{v:'obra',obra:id},{v:'mold',obra:id}];render();return}
   if(k==='cert'){st.stack=[{v:'obra',obra:id,seg:'concreto'}];render();return}
   if(k==='romp'){st.tab='romper';st.stack=[];render();return}
-  if(['proctor','cbr','lim','gran'].includes(k)){const S=solos(o);if(!S.amostras.length){novaAmostraEm(id,k);return}st.stack=[{v:'obra',obra:id,seg:'solos'},{v:'escAm',obra:id,aba:k}];render();return}
+  if(['proctor','cbr','lim','gran'].includes(k)){st.stack=[{v:'obra',obra:id,seg:'solos'},{v:'escAm',obra:id,aba:k}];render();return}
   if(k==='dens-cil'||k==='dens-fra'){novaDensEm(id,k==='dens-fra'?'frasco':'cilindro');return}
   if(TIPOS.T[k]){st.stack=[{v:'obra',obra:id,seg:'outros'}];novoEns(id,k);return}
   st.stack=[{v:'obra',obra:id}];render()}
+const AVULSO='Ensaios avulsos';
+function pickEnsTopo(dest){const k=dest.slice(4),nm=(ENS_CAT.find(x=>x.k===k)||{}).nome||'Ensaio',ult=db.obraAtual&&ob(db.obraAtual)?db.obraAtual:null;
+  return `<p class="note" style="margin-top:0"><b>${esc(nm)}</b>: escolha o cliente e a obra, ou faça sem cliente.</p>
+  <button class="btn full" data-ens-avulso="${esc(k)}" style="margin-bottom:8px">${ico('lab')}Sem cliente (ensaio avulso)</button>
+  ${ult&&cliDe(ult)?.nome!==AVULSO?`<div class="card" style="margin-bottom:12px"><button class="row" data-sel="${ult}">${ico('folder')}<div><b>Última usada: ${esc(nomeObra(ult))}</b><small>${esc(cliDe(ult)?.nome||'')}</small></div><span class="end">${arrow}</span></button></div>`:''}`}
+async function ensAvulso(k){let c=db.clientes.find(x=>norm(x.nome)===norm(AVULSO));let id=c&&c.obras[0]?.id;
+  if(!id){if(!GAS){toast('Na versão de teste não dá para criar a pasta.');return}carregando(true,'Criando a pasta "Ensaios avulsos" no Drive…');
+    try{const r=await api('criarCliente',AVULSO,'');id=r.obraId;db.clientes.push({id:r.clienteId,nome:AVULSO,pasta:r.clienteId,obras:[{id,nome:AVULSO,pasta:id,unica:1}]});carregando(false)}catch(e){falha(e);return}}
+  if(!ob(id)){const o=vazio();o.cliente=AVULSO;o.obra='';db.obras[id]=o;save();sync(id)}
+  irPara(id,'ens:'+k)}
+document.addEventListener('click',ev=>{const t=ev.target.closest('[data-ens-avulso],[data-am-del],[data-dens-del]');if(!t)return;ev.preventDefault();ev.stopPropagation();const top=st.stack[st.stack.length-1];
+  if(t.dataset.ensAvulso){ensAvulso(t.dataset.ensAvulso);return}
+  if('amDel' in t.dataset&&top){const S=solos(ob(top.obra)),a=S.amostras.find(x=>x.id===top.am);if(!a)return;
+    confirmar(`Excluir ${a.nome}${a.origem?' ('+a.origem+')':''} com Proctor, CBR, limites e granulometria? Os arquivos já salvos no Drive continuam lá.`,()=>{S.amostras=S.amostras.filter(x=>x.id!==a.id);sync(top.obra);st.stack.pop();if(st.stack.at(-1)?.v==='escAm')st.stack.pop();render();toast('Amostra excluída')});return}
+  if('densDel' in t.dataset&&top){const S=solos(ob(top.obra)),b=S.dens.find(x=>x.id===top.dens);if(!b)return;
+    confirmar(`Excluir o boletim de densidade nº ${b.num}? Os arquivos já salvos no Drive continuam lá.`,()=>{S.dens=S.dens.filter(x=>x.id!==b.id);sync(top.obra);st.stack.pop();render();toast('Boletim excluído')});return}},true);
 function vEscAm(top){const o=ob(top.obra),S=solos(o),nm=(ENS_CAT.find(x=>x.k===top.aba)||{}).nome||'';
   return `<p class="note" style="margin-top:0">${esc(nm)}: escolha a amostra ou comece uma nova.</p><button class="btn pri full" data-ens-novaam="${top.obra}|${top.aba}" style="margin-bottom:12px">${plus}Nova amostra</button>
   <div class="card">${S.amostras.slice().reverse().map(a=>`<button class="row" data-s-abrir="${top.obra}|${a.id}|${top.aba}">${ico('lab')}<div><b>${esc(a.nome)}</b><small>${esc([a.origem,a.tipo,a.data?dbr(a.data):''].filter(Boolean).join(' · '))||'Sem dados'}</small></div><span class="end">${arrow}</span></button>`).join('')}</div>`}
 document.addEventListener('click',ev=>{const t=ev.target.closest('button');if(!t||t.closest('#modal'))return;
-  if(t.dataset.ensK){const k=t.dataset.ensK;const id=db.obraAtual&&ob(db.obraAtual)?db.obraAtual:null;if(id){abrirEnsaio(id,k);return}st.stack=[{v:'pick',dest:'ens:'+k}];render();return}
+  if(t.dataset.ensK){const k=t.dataset.ensK;if(k==='romp'){st.tab='romper';st.stack=[];render();return}st.stack=[{v:'pick',dest:'ens:'+k}];render();return}
   if('ensTrocar' in t.dataset){st.stack=[{v:'pick',dest:'ens:trocaObra'}];render();return}
   if(t.dataset.ensNovaam){const [id,aba]=t.dataset.ensNovaam.split('|');novaAmostraEm(id,aba);return}});
 document.addEventListener('input',ev=>{const t=ev.target;if(t.id!=='busca-ens')return;const q=norm(t.value.trim());let n=0;
@@ -3386,7 +3408,7 @@ if(!GAS){const b=document.createElement('div');b.textContent='MODO TESTE · o qu
 }
 </script>
 <script>/* ---- app instalado: registro, botão "Instalar" e aviso de versão nova ---- */
-(function(){const VER='2026.12.21-5';window.HL_VER=VER;
+(function(){const VER='2026.12.21-6';window.HL_VER=VER;
  const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
  if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(reg=>{
    reg.addEventListener('updatefound',()=>{const n=reg.installing;n&&n.addEventListener('statechange',()=>{if(n.state==='activated'&&navigator.serviceWorker.controller)avisoNovo()})})}).catch(()=>{})}
