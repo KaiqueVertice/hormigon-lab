@@ -1752,9 +1752,12 @@ async function salvarArquivosFolha(id,fid,soCert){const o=ob(id),f=o&&o.folhas.f
   if(f.arquivos?.cert){arqs.push({nome:c.nome+'.pdf',mime:'application/pdf',b64:c.pdf});tipo.push('cert')}
   if(!soCert){const fo=XL.folha(TPL.folha,o,fid,PT);arqs.push({nome:fo.nome+'.xlsx',mime:XLSX,b64:fo.b64});tipo.push('folhaXlsx');
     if(f.arquivos?.folha){arqs.push({nome:fo.nome+'.pdf',mime:'application/pdf',b64:fo.pdf});tipo.push('folha')}}
+  const ehXls=f.origem==='planilha'&&f.arquivo&&/\.xls$/i.test(f.nome||'');if(!f.pasta&&(ehXls||f.xlsAntigo)){try{f.pasta=await api('pastaDoArquivo',ehXls?f.arquivo:f.xlsAntigo)||''}catch(e){}}
+  if(f.pasta)arqs.forEach(x=>x.pasta=f.pasta);const antigo=f.arquivos&&f.arquivos.certXlsx;
   const urls=await api('salvarArquivos',pastaDe(id),o,arqs);
   f.arquivos=Object.assign({},f.arquivos);tipo.forEach((k,i)=>f.arquivos[k]=urls[i]);
   if(f.origem==='planilha'&&f.arquivo&&/\.xls$/i.test(f.nome||'')){try{await api('aposentarXls',f.arquivo);f.xlsAntigo=f.arquivo;f.origem='app';f.nome=c.nome+'.xlsx';toast(`Certificado ${p2(f.cert)}: agora o oficial é o .xlsx; o .xls antigo foi para a pasta "xls antigos"`)}catch(e){}}
+  if(antigo&&f.arquivos.certXlsx&&antigo!==f.arquivos.certXlsx){const idDe=u=>(String(u).match(/\/d\/([\w-]{20,})/)||[])[1];const a=idDe(antigo),b=idDe(f.arquivos.certXlsx);if(a&&a!==b)try{await api('lixeiraApp',a)}catch(e){}}
   await sync(id);return {arqs,urls}}
 async function gerarDocs(id,fid,soCert){carregando(true,'Salvando o Excel no Drive…');
 try{const r=await salvarArquivosFolha(id,fid,soCert);carregando(false);render(1);if(r)telaPronto(id,fid,soCert,r.arqs,r.urls);return r}
@@ -3537,7 +3540,7 @@ if(!GAS){const b=document.createElement('div');b.textContent='MODO TESTE · o qu
 }
 </script>
 <script>/* ---- app instalado: registro, botão "Instalar" e aviso de versão nova ---- */
-(function(){const VER='2026.12.23-2';window.HL_VER=VER;
+(function(){const VER='2026.12.23-3';window.HL_VER=VER;
  const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
  if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(reg=>{
    reg.addEventListener('updatefound',()=>{const n=reg.installing;n&&n.addEventListener('statechange',()=>{if(n.state==='activated'&&navigator.serviceWorker.controller)avisoNovo()})})}).catch(()=>{})}
