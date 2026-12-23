@@ -87,7 +87,7 @@ h2:first-child{margin-top:4px}
 .mold{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:12px;overflow:hidden}
 .mold-h{display:flex;gap:12px;align-items:center;padding:12px 14px;background:var(--soft)}
 .mold-h b{display:block}
-.dh{cursor:grab;touch-action:none;font-size:22px;color:var(--mute);padding:4px 6px;user-select:none}.mv{display:flex;gap:6px}.mvb{min-height:38px!important;min-width:38px;padding:0 10px!important}.mold.arr{position:relative;z-index:5;box-shadow:0 10px 30px #0006;opacity:.95}.mold.alvo{outline:2px dashed var(--pri,#4f7cff)}
+.dh{cursor:grab;touch-action:none;font-size:22px;color:var(--mute);padding:4px 6px;user-select:none}.mv{display:flex;gap:6px}.mvb{min-height:38px!important;min-width:38px;padding:0 10px!important}.mold.arr{position:relative;z-index:5;box-shadow:0 10px 30px #0006;opacity:.95}.mold.alvo{outline:2px dashed var(--pri,#4f7cff)}.fckbox{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:flex-end;background:var(--soft);border-radius:14px;padding:12px 14px;margin-top:12px}.fckbox span{display:block;font-size:13px;color:var(--mute)}.fckbox b{font-size:24px}.fckbox small{flex-basis:100%;color:var(--mute);font-size:12.5px}
 .mold-h small{color:var(--mute);font-size:13px}
 .cp{display:grid;grid-template-columns:3.2em minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 14px;border-top:1px solid var(--line);width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;cursor:pointer;min-height:56px}
 .cp .n{font-weight:800;font-size:15px;color:var(--mute)}
@@ -305,7 +305,7 @@ function certificado(tpl,obra,folhaId,pt){
   if(cps.length>19)throw new Error('Mais de 19 CPs numa folha: o modelo de certificado tem 19 linhas.');
   const usadas=[...new Set(cps.map(x=>x.c.idade))].sort((a,b)=>a-b);
   if(usadas.length>4)throw new Error('O certificado tem 4 colunas de idade e esta folha usa '+usadas.length+'.');
-  const cols=[...usadas];for(const i of [7,14,21,28,...(obra.idades||[]),45,63])if(cols.length<4&&!cols.includes(i))cols.push(i);cols.sort((a,b)=>a-b);
+  const cols=[...usadas];for(const i of [...((f.idades&&f.idades.length?f.idades:obra.idades)||[]),7,14,21,28,45,63])if(cols.length<4&&!cols.includes(i))cols.push(i);cols.sort((a,b)=>a-b);
   const sh=abrir(tpl),ano=String(data_(f.data).getFullYear()).slice(2);
   sh.getRange('K5').setValue(`        Certificado  :  ${p2(f.cert)} / ${ano}`);
   const e3=v=>{v=String(v??'').trim();return v?v:'* * *'};
@@ -1446,13 +1446,13 @@ if(!o){o=vazio();for(const [k,v] of Object.entries(c.campos||{}))if(v!==''&&v!=n
 o.folhas=o.folhas||[];o.mold=o.mold||[];
 if(o.folhas.some(f=>f.cert===c.n&&f.origem!=='planilha'))return false;
 const f=o.folhas.find(x=>x.arquivo===c.id)||o.folhas.find(x=>x.origem==='planilha'&&x.cert===c.n);const fid=f?f.id:'p'+c.id.slice(-10);
-const fcApp={};o.mold.filter(m=>m.folha===fid).forEach(m=>m.cps.forEach(cp=>{if(cp.fcApp&&cp.fc!=null)fcApp[cp.n]=cp.fc}));
+const fcApp={},idApp={};o.mold.filter(m=>m.folha===fid).forEach(m=>m.cps.forEach(cp=>{if(cp.fcApp&&cp.fc!=null)fcApp[cp.n]=cp.fc;if(cp.idadeApp)idApp[cp.n]=cp.idade}));
 o.mold=o.mold.filter(m=>m.folha!==fid);
 const gr=[];c.linhas.forEach(l=>{let g=gr.find(x=>x.nf===l.nf&&x.data===l.data&&x.hora===l.hora&&x.peca===l.peca);if(!g){g={nf:l.nf,data:l.data,hora:l.hora,peca:l.peca,slump:l.slump,cps:[]};gr.push(g)}
-const app=l.fc==null&&fcApp[l.cp]!=null;g.cps.push(Object.assign({n:l.cp,idade:l.idade,fc:l.fc!=null?l.fc:(app?fcApp[l.cp]:null)},app?{fcApp:true}:{}))});
+const app=l.fc==null&&fcApp[l.cp]!=null;const ia=l.fc==null&&idApp[l.cp]!=null&&idApp[l.cp]!==l.idade;g.cps.push(Object.assign({n:l.cp,idade:ia?idApp[l.cp]:l.idade,fc:l.fc!=null?l.fc:(app?fcApp[l.cp]:null)},app?{fcApp:true}:{},ia?{idadeApp:true}:{}))});
 gr.forEach((g,i)=>o.mold.push({id:fid+'m'+i,folha:fid,nf:g.nf||'* * *',data:g.data,mist:'',ini:'',fim:'',vol:'',hora:g.hora||'* * *',slump:g.slump||'* * *',peca:g.peca,cps:g.cps}));
 const datas=c.linhas.map(l=>l.data).filter(Boolean).sort();
-const nf={fck:c.campos?.fck||null,cimento:c.campos?.cimento||'',id:fid,cert:c.n,data:datas[0]||hoje,origem:'planilha',arquivo:c.id,url:c.url,nome:c.nome,modificado:c.modificado,volume:String(c.campos?.volume||'').replace(/[^\d,.]/g,''),moldador:'',obs:''};
+const nf={fck:c.campos?.fck||null,cimento:c.campos?.cimento||'',idades:(c.campos?.idades||[]).filter(x=>x>0),id:fid,cert:c.n,data:datas[0]||hoje,origem:'planilha',arquivo:c.id,url:c.url,nome:c.nome,modificado:c.modificado,volume:String(c.campos?.volume||'').replace(/[^\d,.]/g,''),moldador:'',obs:''};
 if(f)Object.assign(f,nf);else o.folhas.push(nf);
 if((!o.fck||o.fck===30)&&c.campos?.fck)o.fck=c.campos.fck;
 if(c.campos?.idades?.length&&(!o.idades||!o.idades.length))o.idades=c.campos.idades;
@@ -1681,7 +1681,7 @@ roC.disconnect();if($('#cw')){roC.observe($('#cw'));fitCert()}
 
 function idadesDaFolha(o,m,c,nova){const ms=o.mold.filter(z=>z.folha===m.folha);return new Set(ms.flatMap(z=>z.cps.map(k=>k===c?nova:k.idade)))}
 function trocarIdade(oid,m,c,nova){const o=ob(oid);if(idadesDaFolha(o,m,c,nova).size>4){toast('O certificado tem 4 colunas de idade: esta folha ficaria com 5.');return false}
-  const ant=c.idade;c.idade=nova;render(1);sync(oid).then(ok=>{if(ok){toast(`CP ${c.n}: ${ant} → ${nova} dias. Rompe ${dbr(addD(m.data,nova))}.`);atualizarDepois(oid,m.folha)}});return true}
+  const ant=c.idade;c.idade=nova;c.idadeApp=true;render(1);sync(oid).then(ok=>{if(ok){toast(`CP ${c.n}: ${ant} → ${nova} dias. Rompe ${dbr(addD(m.data,nova))}.`);atualizarDepois(oid,m.folha)}});return true}
 function decidirIrmao(oid,m,c,irmao){const o=ob(oid),md=$('#modal');
 md.innerHTML=`<div class="sheetbg" id="bg"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="dt"><h3 id="dt">CP ${c.n} abaixo do fck</h3>
 <div class="note" style="margin:0 0 12px">${f1(c.fc)} MPa aos ${c.idade} dias, fck ${f1(o.fck)} MPa. O que fazer com o CP ${irmao.n}, o outro de ${irmao.idade} dias?</div>
@@ -1703,13 +1703,16 @@ function abrirRomp(oid,mid,n){
 const o=ob(oid),m=o.mold.find(x=>x.id===mid),c=m.cps.find(x=>x.n===+n);const x={o,m,c,romp:addD(m.data,c.idade)};
 let un='mpa';const dmm=num(o.dim);const A=Math.PI*(Number.isFinite(dmm)?dmm:100)**2/4;
 const md=$('#modal');
-md.innerHTML=`<div class="sheetbg" id="bg"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="rt"><h3 id="rt">CP ${c.n} · ${c.idade} dias</h3><div class="note" style="margin:0">${esc(rotulo(oid))} · ${esc(m.peca)} · moldado ${dbr(m.data)} · rompe ${dbr(x.romp)} (${quando(x.romp)})</div>
+md.innerHTML=`<div class="sheetbg" id="bg"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="rt"><h3 id="rt">CP ${c.n} · ${c.idade} dias</h3><div class="note" style="margin:0">${esc(rotulo(oid))} · ${esc(m.peca)} · moldado ${dbr(m.data)} · rompe ${dbr(x.romp)} (${quando(x.romp)})</div>${(()=>{const fk=fckDe(o,m);if(!fk)return '<div class="fckbox"><span>fck do concreto</span><b>não informado</b><small>Preencha o fck na obra ou no certificado.</small></div>';const esp=c.idade>=28?fk:Math.round(fk*betaJ(c.idade,cimDe(o,m))*10)/10;
+  return `<div class="fckbox"><div><span>fck do concreto</span><b>${f1(fk)} MPa</b></div>${c.idade<28?`<div><span>esperado aos ${c.idade} dias</span><b>~${f1(esp)} MPa</b></div>`:''}<small>${c.idade<28?`Pela NBR 6118 (cimento ${esc(cimDe(o,m)||'não informado')}). O fck vale aos 28 dias.`:'Aos 28 dias o resultado tem que dar pelo menos o fck.'}</small></div>`})()}
 <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px"><label for="rv" style="margin:0">Resultado da prensa</label><div class="seg" role="group"><button data-un="mpa" aria-pressed="true">MPa</button><button data-un="kn" aria-pressed="false">kN</button></div></div>
 <input id="rv" inputmode="decimal" value="${c.fc!=null?String(c.fc).replace('.',','):''}" placeholder="0,0" autocomplete="off">
 <div class="big" id="rres">–<small>MPa</small></div><div id="rmsg" class="note" style="font-size:15px"></div>
 <div class="btns"><button class="btn pri" id="rsave" style="flex:1">Salvar resultado</button><button class="btn" id="rclose">Cancelar</button></div>
 ${c.fc!=null?'<button class="btn full" id="rclear" style="margin-top:2px">Apagar resultado</button>':'<button class="btn full" id="ridade" style="margin-top:2px">Mudar a idade deste CP</button>'}</div></div>`;
-const calc=()=>{const v=num($('#rv').value);const fc=un==='kn'?v*1000/A:v;$('#rres').innerHTML=`${Number.isFinite(fc)?f1(fc):'–'}<small>MPa</small>`;$('#rres').style.color=Number.isFinite(fc)?(fc>=o.fck?'var(--ok)':'var(--bad)'):'';$('#rmsg').textContent=Number.isFinite(fc)?(fc>=o.fck?`Acima do fck de ${o.fck} MPa`:`Abaixo do fck de ${o.fck} MPa${c.idade<28?' (normal antes dos 28 dias)':''}`)+(un==='kn'?` · área do CP ${f1(A/100)} cm²`:''):'';return fc};
+const calc=()=>{const v=num($('#rv').value);const fc=un==='kn'?v*1000/A:v;$('#rres').innerHTML=`${Number.isFinite(fc)?f1(fc):'–'}<small>MPa</small>`;const FK=fckDe(o,m),ESP=FK?(c.idade>=28?FK:Math.round(FK*betaJ(c.idade,cimDe(o,m))*10)/10):0;
+$('#rres').style.color=Number.isFinite(fc)&&FK?(fc>=ESP?'var(--ok)':c.idade<28?'var(--warn)':'var(--bad)'):'';
+$('#rmsg').textContent=Number.isFinite(fc)&&FK?(c.idade>=28?(fc>=FK?`Passou: acima do fck de ${f1(FK)} MPa`:`Não passou: abaixo do fck de ${f1(FK)} MPa`):(fc>=ESP?`Dentro do esperado para ${c.idade} dias (~${f1(ESP)} MPa) · fck ${f1(FK)} MPa`:`Abaixo do esperado para ${c.idade} dias (~${f1(ESP)} MPa) · fck ${f1(FK)} MPa; ainda faltam as idades seguintes`))+(un==='kn'?` · área do CP ${f1(A/100)} cm²`:''):'';return fc};
 calc();setTimeout(()=>$('#rv')?.focus(),50);
 $('#rv').addEventListener('input',calc);
 md.querySelectorAll('[data-un]').forEach(b=>b.addEventListener('click',()=>{un=b.dataset.un;md.querySelectorAll('[data-un]').forEach(z=>z.setAttribute('aria-pressed',z===b));calc()}));
@@ -1750,7 +1753,9 @@ async function salvarArquivosFolha(id,fid,soCert){const o=ob(id),f=o&&o.folhas.f
   if(!soCert){const fo=XL.folha(TPL.folha,o,fid,PT);arqs.push({nome:fo.nome+'.xlsx',mime:XLSX,b64:fo.b64});tipo.push('folhaXlsx');
     if(f.arquivos?.folha){arqs.push({nome:fo.nome+'.pdf',mime:'application/pdf',b64:fo.pdf});tipo.push('folha')}}
   const urls=await api('salvarArquivos',pastaDe(id),o,arqs);
-  f.arquivos=Object.assign({},f.arquivos);tipo.forEach((k,i)=>f.arquivos[k]=urls[i]);await sync(id);return {arqs,urls}}
+  f.arquivos=Object.assign({},f.arquivos);tipo.forEach((k,i)=>f.arquivos[k]=urls[i]);
+  if(f.origem==='planilha'&&f.arquivo&&/\.xls$/i.test(f.nome||'')){try{await api('aposentarXls',f.arquivo);f.xlsAntigo=f.arquivo;f.origem='app';f.nome=c.nome+'.xlsx';toast(`Certificado ${p2(f.cert)}: agora o oficial é o .xlsx; o .xls antigo foi para a pasta "xls antigos"`)}catch(e){}}
+  await sync(id);return {arqs,urls}}
 async function gerarDocs(id,fid,soCert){carregando(true,'Salvando o Excel no Drive…');
 try{const r=await salvarArquivosFolha(id,fid,soCert);carregando(false);render(1);if(r)telaPronto(id,fid,soCert,r.arqs,r.urls);return r}
 catch(e){falha(e);throw e}}
@@ -3532,7 +3537,7 @@ if(!GAS){const b=document.createElement('div');b.textContent='MODO TESTE · o qu
 }
 </script>
 <script>/* ---- app instalado: registro, botão "Instalar" e aviso de versão nova ---- */
-(function(){const VER='2026.12.22-1';window.HL_VER=VER;
+(function(){const VER='2026.12.23-2';window.HL_VER=VER;
  const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
  if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(reg=>{
    reg.addEventListener('updatefound',()=>{const n=reg.installing;n&&n.addEventListener('statechange',()=>{if(n.state==='activated'&&navigator.serviceWorker.controller)avisoNovo()})})}).catch(()=>{})}
