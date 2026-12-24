@@ -200,9 +200,9 @@ nav .dot{position:absolute;top:6px;left:calc(50% + 8px);background:var(--bad);co
 .sinc{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 70px);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:20px;font-size:13px;font-weight:600;z-index:25;display:flex;gap:8px;align-items:center;max-width:92vw}
 .spin2{width:14px;height:14px;border-radius:50%;border:2px solid color-mix(in srgb,var(--bg) 40%,transparent);border-top-color:var(--bg);animation:drum .9s linear infinite;flex:none}
 .linkbtn{background:none;border:0;padding:0;color:var(--navy2);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
-@keyframes drum{to{transform:rotate(360deg)}}
-.drum{transform-box:fill-box;transform-origin:center;animation:drum 6s linear infinite}
-@media(prefers-reduced-motion:reduce){.drum{animation:none}.toast{transition:none}}
+@keyframes drum2{to{transform:translateX(26px)}}
+.drum2{animation:drum2 1.4s linear infinite}
+@media(prefers-reduced-motion:reduce){.drum2{animation:none}.toast{transition:none}}
 @media(max-width:360px){.htop{display:none}}
 @media(max-width:420px){.hero h1{font-size:26px}.stat b{font-size:26px}.form{grid-template-columns:minmax(0,1fr)}}
 </style>
@@ -1429,21 +1429,35 @@ function sync(id){const q=SQ[id]||(SQ[id]={run:null,de:false});if(q.run){q.de=tr
       try{const r=await api('salvarObra',id,Object.assign({},o,{dev:DEV,quem:EU&&EU.nome||''}));
         if(r.conflito){if((q.n=(q.n||0)+1)>4){q.n=0;toast('Não consegui salvar agora. Tente de novo em instantes.');ok=false;break}const o2=ob(id);if(o2){o2.rev=r.obra&&r.obra.rev||0;q.de=true;const nm=r.quem||'';if(nm&&nm!==(EU&&EU.nome||'')&&!q.av){q.av=1;toast(`${nm} também mexeu nesta obra. Mantive o que você fez.`)}}continue}
         q.n=0;o.rev=r.rev;save()}catch(e){falha(e);ok=false;break}}while(q.de);q.run=null;return ok})();return q.run}
-function baixar(forcar){carregando(true,forcar?'Atualizando do Drive…':'Abrindo o app…');api('carregar',!!forcar).then(r=>{const vr=db.varredura;db=r;db.varredura=vr;save();pronto=true;carregando(false);render(1);if(forcar)toast('Lista atualizada do Drive');sincCert(false)}).catch(falha)}
+let baixando=false;
+function baixar(forcar){if(baixando)return;let v2=false;try{v2=localStorage.getItem(K+'-carga')==='2'}catch(e){}if(!v2)forcar=true;
+  const tem=db&&db.clientes&&db.clientes.length&&db.obras&&Object.keys(db.obras).length;
+  if(tem&&!forcar){if(!pronto){pronto=true;render(1)}barra('Atualizando do Drive…')}else carregando(true,forcar&&tem?'Atualizando do Drive…':'Abrindo o app…');
+  baixando=true;
+  api('carregar',!!forcar,(tem&&!forcar&&db.ultCarga)||'').then(r=>{baixando=false;
+    const vr=db.varredura,ant=db.obras||{};const nov={};
+    for(const id of (r.ids||Object.keys(r.obras))){const srv=r.obras[id],loc=ant[id];
+      if(srv&&!(loc&&(loc.rev||0)>(srv.rev||0)&&!r.parcial))nov[id]=(loc&&(SQ[id]&&SQ[id].run)&&(loc.rev||0)>=(srv.rev||0))?loc:srv;else if(loc)nov[id]=loc}
+    for(const [id,loc] of Object.entries(ant))if(!nov[id]&&!loc.rev)nov[id]=loc;   // obra nova ainda não salva no Drive
+    const at=db.obraAtual;db=Object.assign({},r,{obras:nov,varredura:vr,ultCarga:r.agora,obraAtual:nov[at]?at:null});delete db.ids;delete db.parcial;delete db.agora;
+    try{localStorage.setItem(K+'-carga','2')}catch(e){}
+    try{if(localStorage.getItem(K+'-cab')!=='1'){(db.clientes||[]).forEach(c=>(c.obras||[]).forEach(x=>{const o=db.obras[x.id];if(x.pai&&o&&!o.cabPend){o.cabPend=true;setTimeout(()=>sync(x.id),500)}}));localStorage.setItem(K+'-cab','1')}}catch(e){}
+    save();pronto=true;carregando(false);barra('');render(1);if(forcar&&tem)toast('Lista atualizada do Drive');sincCert(false)}).catch(e=>{baixando=false;barra('');if(tem){carregando(false);toast('Sem conexão com o Drive agora: mostrando o que está no aparelho.')}else falha(e)})}
 function barra(t){let b=$('#sinc');if(!t){b?.remove();return}if(!b){b=document.createElement('div');b.id='sinc';b.className='sinc';document.body.appendChild(b)}b.innerHTML=`<span class="spin2"></span>${esc(t)}`}
 let sincRodando=false;let ultSinc=0;
-function sincCert(tudo,quieto){if(!GAS||sincRodando)return;let forca=false;try{forca=localStorage.getItem(K+'-relerVer')!=='2'}catch(e){}sincRodando=true;ultSinc=Date.now();if(!quieto)barra('Procurando certificados no Drive…');
+function sincCert(tudo,quieto){if(!GAS||sincRodando)return;let forca=false;try{forca=localStorage.getItem(K+'-relerVer')!=='3'}catch(e){}sincRodando=true;ultSinc=Date.now();if(!quieto)barra('Procurando certificados no Drive…');
 api('varrerCertificados',tudo||forca?'':(db.varredura||'')).then(r=>{const novos=r.arquivos.filter(a=>{const o=db.obras[a.obraId];const f=o?.folhas?.find(x=>x.arquivo===a.id);return tudo||!f||f.modificado!==a.modificado||(forca&&f.fck===undefined)});
-if(!novos.length){db.varredura=r.agora;if(forca)try{localStorage.setItem(K+'-relerVer','2')}catch(e){}save();barra(null);sincRodando=false;return}
+if(!novos.length){db.varredura=r.agora;if(forca)try{localStorage.setItem(K+'-relerVer','3')}catch(e){}save();barra(null);sincRodando=false;return}
 let feitos=0;const total=novos.length;const fila=[...novos];let cadeia=Promise.resolve();barra(`Lendo certificados do Drive… 0/${total}`);
 const trab=()=>{const lote=fila.splice(0,5);if(!lote.length)return Promise.resolve();return api('lerCertificados',lote).then(res=>{const mud=new Set();res.lidos.forEach(c=>{if(mesclarCert(c))mud.add(c.obraId)});feitos+=res.lidos.length+res.erros.length;fila.push(...res.faltam);save();barra(`Lendo certificados do Drive… ${Math.min(feitos,total)}/${total}`);
 cadeia=[...mud].reduce((p,id)=>p.then(()=>sync(id)).catch(()=>{}),cadeia);if(mud.size)render(1);return trab()})};
-return Promise.all([trab(),trab(),trab(),trab()]).then(()=>cadeia).then(()=>{db.varredura=r.agora;if(forca)try{localStorage.setItem(K+'-relerVer','2')}catch(e){}save();barra(null);sincRodando=false;render(1);toast(`${total} certificado${total>1?'s':''} lido${total>1?'s':''} do Drive`)})}).catch(e=>{barra(null);sincRodando=false;if(!quieto||/SESSAO|PIN/.test(String(e&&e.message||e)))falha(e)})}
+return Promise.all([trab(),trab(),trab(),trab()]).then(()=>cadeia).then(()=>{db.varredura=r.agora;if(forca)try{localStorage.setItem(K+'-relerVer','3')}catch(e){}save();barra(null);sincRodando=false;render(1);toast(`${total} certificado${total>1?'s':''} lido${total>1?'s':''} do Drive`)})}).catch(e=>{barra(null);sincRodando=false;if(!quieto||/SESSAO|PIN/.test(String(e&&e.message||e)))falha(e)})}
 setInterval(()=>{if(GAS&&pronto&&!document.hidden)sincCert(false,true)},90000);
 document.addEventListener('visibilitychange',()=>{if(GAS&&pronto&&!document.hidden&&Date.now()-ultSinc>20000)sincCert(false,true)});
 function mesclarCert(c){if(!c.linhas||!c.linhas.length)return false;let o=db.obras[c.obraId];
 if(!o){o=vazio();for(const [k,v] of Object.entries(c.campos||{}))if(v!==''&&v!=null&&!(Array.isArray(v)&&!v.length))o[k]=v;db.obras[c.obraId]=o}
 o.folhas=o.folhas||[];o.mold=o.mold||[];
+if(o.cabPend&&c.campos&&c.n>=(o._cabN||0)){for(const [k,v] of Object.entries(c.campos))if(v!==''&&v!=null&&!(Array.isArray(v)&&!v.length)&&!['idades'].includes(k))o[k]=v;o._cabN=c.n}
 if(o.folhas.some(f=>f.cert===c.n&&f.origem!=='planilha'))return false;
 const f=o.folhas.find(x=>x.arquivo===c.id)||o.folhas.find(x=>x.origem==='planilha'&&x.cert===c.n);const fid=f?f.id:'p'+c.id.slice(-10);
 const fcApp={},idApp={};o.mold.filter(m=>m.folha===fid).forEach(m=>m.cps.forEach(cp=>{if(cp.fcApp&&cp.fc!=null)fcApp[cp.n]=cp.fc;if(cp.idadeApp)idApp[cp.n]=cp.idade}));
@@ -1528,7 +1542,7 @@ const h=new Date().getHours(),sauda=h<12?'Bom dia':h<18?'Boa tarde':'Boa noite';
 const ts=tarefasSolos(),tsH=ts.filter(x=>dif(x.data)===0),tsA=ts.filter(x=>dif(x.data)<0),tsS=ts.filter(x=>{const k=dif(x.data);return k>0&&k<=7});
 const lista=[...at,...hj];const ativas=Object.keys(db.obras).filter(id=>ob(id).mold.length||ob(id).solos?.amostras?.length||ob(id).solos?.dens?.length);
 return `<div class="hero"><div><h1>${sauda}${EU&&EU.nome?', '+esc(EU.nome.split(' ')[0]):''}!</h1>${EU&&GAS?`<p style="margin:2px 0 0;opacity:.85;font-size:13px">${esc(EU.cargo||'')}</p>`:''}<p>${new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})}</p></div>
-<svg viewBox="0 0 250 120" aria-hidden="true"><rect x="0" y="108" width="250" height="12" fill="#14296a"/><g transform="translate(14 22)"><rect x="128" y="34" width="44" height="44" rx="6" fill="#ffffff"/><rect x="138" y="42" width="26" height="18" rx="3" fill="#cfe0ff"/><rect x="2" y="70" width="176" height="14" rx="3" fill="#0f1d4d"/><g class="drum"><ellipse cx="66" cy="44" rx="58" ry="32" fill="#6f90d6"/><path d="M22 26c18 18 44 28 86 30M14 44c22 18 52 24 98 18M34 66c22 6 48 6 74-4" stroke="#fff" stroke-width="5" fill="none" opacity=".55"/></g><ellipse cx="66" cy="44" rx="58" ry="32" fill="none" stroke="#cfe0ff" stroke-width="2"/><circle cx="34" cy="88" r="12" fill="#0b1433"/><circle cx="34" cy="88" r="4" fill="#9aa3b5"/><circle cx="150" cy="88" r="12" fill="#0b1433"/><circle cx="150" cy="88" r="4" fill="#9aa3b5"/></g><g transform="translate(206 62)"><rect x="0" y="0" width="16" height="32" rx="2" fill="#c3cad8"/><rect x="0" y="0" width="5" height="32" fill="#dde2ec"/><ellipse cx="8" cy="0" rx="8" ry="3" fill="#eef1f6"/><rect x="20" y="8" width="16" height="24" rx="2" fill="#aab3c4"/><ellipse cx="28" cy="8" rx="8" ry="3" fill="#dde2ec"/></g></svg></div>
+<svg viewBox="0 0 250 120" aria-hidden="true"><rect x="0" y="108" width="250" height="12" fill="#14296a"/><g transform="translate(14 22)"><rect x="128" y="34" width="44" height="44" rx="6" fill="#ffffff"/><rect x="138" y="42" width="26" height="18" rx="3" fill="#cfe0ff"/><rect x="2" y="70" width="176" height="14" rx="3" fill="#0f1d4d"/><defs><clipPath id="drumc"><ellipse cx="66" cy="44" rx="58" ry="32"/></clipPath><linearGradient id="drumg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fabe3"/><stop offset=".55" stop-color="#6f90d6"/><stop offset="1" stop-color="#4d6fbf"/></linearGradient></defs><ellipse cx="66" cy="44" rx="58" ry="32" fill="url(#drumg)"/><g clip-path="url(#drumc)"><g class="drum2">${Array.from({length:9},(_,i)=>`<path d="M${-30+i*26} 8c14 20 14 52 0 76" stroke="#fff" stroke-width="6" fill="none" opacity=".45" stroke-linecap="round"/>`).join('')}</g></g><ellipse cx="66" cy="44" rx="58" ry="32" fill="none" stroke="#cfe0ff" stroke-width="2"/><circle cx="34" cy="88" r="12" fill="#0b1433"/><circle cx="34" cy="88" r="4" fill="#9aa3b5"/><circle cx="150" cy="88" r="12" fill="#0b1433"/><circle cx="150" cy="88" r="4" fill="#9aa3b5"/></g><g transform="translate(206 62)"><rect x="0" y="0" width="16" height="32" rx="2" fill="#c3cad8"/><rect x="0" y="0" width="5" height="32" fill="#dde2ec"/><ellipse cx="8" cy="0" rx="8" ry="3" fill="#eef1f6"/><rect x="20" y="8" width="16" height="24" rx="2" fill="#aab3c4"/><ellipse cx="28" cy="8" rx="8" ry="3" fill="#dde2ec"/></g></svg></div>
 <div class="stats"><button class="stat now" data-tab="romper"><b>${hj.length+tsH.length}</b><span>para hoje</span></button><button class="stat ${at.length+tsA.length?'alert':''}" data-tab="romper"><b>${at.length+tsA.length}</b><span>atrasados</span></button><button class="stat" data-tab="romper"><b>${sem.length+tsS.length}</b><span>próximos 7 dias</span></button></div>
 <h2>Ações rápidas</h2>
 <div class="actions"><button class="act" data-go="pick-mold"><svg><use href="#i-truck"/></svg>Nova moldagem</button><button class="act" data-tab="romper"><svg><use href="#i-press"/></svg>Lançar rompimento</button><button class="act" data-tab="obras"><svg><use href="#i-doc"/></svg>Certificados</button></div>
@@ -1757,7 +1771,7 @@ async function salvarArquivosFolha(id,fid,soCert){const o=ob(id),f=o&&o.folhas.f
   const urls=await api('salvarArquivos',pastaDe(id),o,arqs);
   f.arquivos=Object.assign({},f.arquivos);tipo.forEach((k,i)=>f.arquivos[k]=urls[i]);
   if(f.origem==='planilha'&&f.arquivo&&/\.xls$/i.test(f.nome||'')){try{await api('aposentarXls',f.arquivo);f.xlsAntigo=f.arquivo;f.origem='app';f.nome=c.nome+'.xlsx';toast(`Certificado ${p2(f.cert)}: agora o oficial é o .xlsx; o .xls antigo foi para a lixeira do Drive`)}catch(e){}}
-  if(antigo&&f.arquivos.certXlsx&&antigo!==f.arquivos.certXlsx){const idDe=u=>(String(u).match(/\/d\/([\w-]{20,})/)||[])[1];const a=idDe(antigo),b=idDe(f.arquivos.certXlsx);if(a&&a!==b)try{await api('lixeiraApp',a)}catch(e){}}
+  if(antigo&&f.arquivos.certXlsx&&antigo!==f.arquivos.certXlsx){const idDe=u=>(String(u).match(/\/d\/([\w-]{20,})/)||[])[1];const a=idDe(antigo),b=idDe(f.arquivos.certXlsx);if(a&&a!==b)try{await api('lixeiraApp',a,c.nome+'.xlsx')}catch(e){}}
   await sync(id);return {arqs,urls}}
 async function gerarDocs(id,fid,soCert){carregando(true,'Salvando o Excel no Drive…');
 try{const r=await salvarArquivosFolha(id,fid,soCert);carregando(false);render(1);if(r)telaPronto(id,fid,soCert,r.arqs,r.urls);return r}
@@ -3259,7 +3273,7 @@ function telaSenhaNova(msg){const md=$('#modal');md.innerHTML=`<div class="sheet
     carregando(true,'Salvando…');try{await api('trocarSenha',a,n);EU.trocarSenha=false;setEU({eu:EU});md.innerHTML='';baixar(false)}catch(e){carregando(false);telaSenhaNova(String(e.message||e))}})}
 async function iniciar(){aplicarPrefs();if(!GAS){baixar(false);return}if(!PIN){telaEntrar();return}
   if(EU)baixar(false);
-  try{const r=await api('eu');setEU(r);if(EU.trocarSenha){telaSenhaNova();return}if(!pronto)baixar(false);else render(1);setTimeout(comAtualizar,1500)}catch(e){falha(e)}
+  try{const r=await api('eu');setEU(r);if(EU.trocarSenha){telaSenhaNova();return}if(!pronto&&!baixando)baixar(false);else render(1);setTimeout(comAtualizar,1500)}catch(e){falha(e)}
   const ini=EU&&EU.prefs&&EU.prefs.inicio;if(ini&&ini!=='inicio'&&!st.stack.length){st.tab=ini;render()}}
 function sairConta(){const tok=PIN;PIN='';try{localStorage.removeItem(K+'-pin');localStorage.removeItem(K+'-eu')}catch(e){}EU=null;if(GAS&&tok&&window.HL_API)chamarServidor('sair',[tok]).catch(()=>{});st.stack=[];telaEntrar('Você saiu deste aparelho.')}
 
@@ -3540,7 +3554,7 @@ if(!GAS){const b=document.createElement('div');b.textContent='MODO TESTE · o qu
 }
 </script>
 <script>/* ---- app instalado: registro, botão "Instalar" e aviso de versão nova ---- */
-(function(){const VER='2026.12.24-1';window.HL_VER=VER;
+(function(){const VER='2026.12.24-2';window.HL_VER=VER;
  const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
  if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(reg=>{
    reg.addEventListener('updatefound',()=>{const n=reg.installing;n&&n.addEventListener('statechange',()=>{if(n.state==='activated'&&navigator.serviceWorker.controller)avisoNovo()})})}).catch(()=>{})}
