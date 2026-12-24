@@ -1,5 +1,5 @@
-/* Hormigon Lab: guarda o app no aparelho para abrir rápido e sem internet. Versão 2026.12.23-3 */
-const CACHE='hormigon-lab-2026.12.23-3';
+/* Hormigon Lab: guarda o app no aparelho para abrir rápido e sem internet. Versão 2026.12.24-1 */
+const CACHE='hormigon-lab-2026.12.24-1';
 try{self.window=self;importScripts('config.js')}catch(e){}
 const ARQS=['./','index.html','manifest.webmanifest','config.js','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png','icons/favicon-48.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ARQS)).then(()=>self.skipWaiting()))});
