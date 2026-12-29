@@ -1434,7 +1434,7 @@ function sync(id){const q=SQ[id]||(SQ[id]={run:null,de:false});if(q.run){q.de=tr
 let baixando=false;
 function baixar(forcar){if(baixando)return;let v2=false;try{v2=localStorage.getItem(K+'-carga')==='2'}catch(e){}if(!v2)forcar=true;
   const tem=db&&db.clientes&&db.clientes.length&&db.obras&&Object.keys(db.obras).length;
-  if(tem&&!forcar){if(!pronto){pronto=true;render(1)}barra('Atualizando do Drive…')}else carregando(true,forcar&&tem?'Atualizando do Drive…':'Abrindo o app…');
+  if(tem&&!forcar){if(!pronto){pronto=true;render(1)}}else carregando(true,forcar&&tem?'Atualizando do Drive…':'Abrindo o app…');
   baixando=true;
   api('carregar',!!forcar,(tem&&!forcar&&db.ultCarga)||'').then(r=>{baixando=false;
     const vr=db.varredura,ant=db.obras||{};const nov={};
@@ -1444,16 +1444,16 @@ function baixar(forcar){if(baixando)return;let v2=false;try{v2=localStorage.getI
     const at=db.obraAtual;db=Object.assign({},r,{obras:nov,varredura:vr,ultCarga:r.agora,obraAtual:nov[at]?at:null});delete db.ids;delete db.parcial;delete db.agora;
     try{localStorage.setItem(K+'-carga','2')}catch(e){}
     try{if(localStorage.getItem(K+'-cab')!=='1'){(db.clientes||[]).forEach(c=>(c.obras||[]).forEach(x=>{const o=db.obras[x.id];if(x.pai&&o&&!o.cabPend){o.cabPend=true;setTimeout(()=>sync(x.id),500)}}));localStorage.setItem(K+'-cab','1')}}catch(e){}
-    save();pronto=true;carregando(false);barra('');render(1);if(forcar&&tem)toast('Lista atualizada do Drive');sincCert(false)}).catch(e=>{baixando=false;barra('');if(tem){carregando(false);toast('Sem conexão com o Drive agora: mostrando o que está no aparelho.')}else falha(e)})}
+    save();pronto=true;carregando(false);barra('');render(1);if(forcar&&tem)toast('Lista atualizada do Drive');sincCert(false,true)}).catch(e=>{baixando=false;barra('');if(tem){carregando(false);toast('Sem conexão com o Drive agora: mostrando o que está no aparelho.')}else falha(e)})}
 function barra(t){let b=$('#sinc');if(!t){b?.remove();return}if(!b){b=document.createElement('div');b.id='sinc';b.className='sinc';document.body.appendChild(b)}b.innerHTML=`<span class="spin2"></span>${esc(t)}`}
 let sincRodando=false;let ultSinc=0;
-function sincCert(tudo,quieto){if(!GAS||sincRodando)return;let forca=false;try{forca=localStorage.getItem(K+'-relerVer')!=='4'}catch(e){}sincRodando=true;ultSinc=Date.now();if(!quieto)barra('Procurando certificados no Drive…');
-api('varrerCertificados',tudo||forca?'':(db.varredura||'')).then(r=>{const novos=r.arquivos.filter(a=>{const o=db.obras[a.obraId];const f=o?.folhas?.find(x=>x.arquivo===a.id);return tudo||!f||f.modificado!==a.modificado||(forca&&f.fck===undefined)});
-if(!novos.length){db.varredura=r.agora;if(forca)try{localStorage.setItem(K+'-relerVer','4')}catch(e){}save();barra(null);sincRodando=false;return}
-let feitos=0;const total=novos.length;const fila=[...novos];let cadeia=Promise.resolve();barra(`Lendo certificados do Drive… 0/${total}`);
-const trab=()=>{const lote=fila.splice(0,5);if(!lote.length)return Promise.resolve();return api('lerCertificados',lote).then(res=>{const mud=new Set();res.lidos.forEach(c=>{if(mesclarCert(c))mud.add(c.obraId)});feitos+=res.lidos.length+res.erros.length;fila.push(...res.faltam);save();barra(`Lendo certificados do Drive… ${Math.min(feitos,total)}/${total}`);
+function sincCert(tudo,quieto){if(!GAS||sincRodando)return;let forca=false;try{forca=localStorage.getItem(K+'-relerVer')!=='5'}catch(e){}sincRodando=true;ultSinc=Date.now();if(!quieto)barra('Procurando certificados no Drive…');
+api('varrerCertificados',tudo||forca?'':(db.varredura||'')).then(r=>{const novos=r.arquivos.filter(a=>{const o=db.obras[a.obraId];const f=o?.folhas?.find(x=>x.arquivo===a.id);if(!tudo&&!forca&&(db.lidos||{})[a.id]===a.modificado)return false;return tudo||!f||f.modificado!==a.modificado||(forca&&f.fck===undefined)});
+if(!novos.length){if(r.incompleto){barra(null);sincRodando=false;setTimeout(()=>sincCert(tudo,true),5000);return}db.varredura=r.agora;if(forca)try{localStorage.setItem(K+'-relerVer','5')}catch(e){}save();barra(null);sincRodando=false;return}
+let feitos=0;const total=novos.length;const fila=[...novos];let cadeia=Promise.resolve();if(!quieto)barra(`Lendo certificados do Drive… 0/${total}`);
+const trab=()=>{const lote=fila.splice(0,5);if(!lote.length)return Promise.resolve();return api('lerCertificados',lote).then(res=>{const mud=new Set();db.lidos=db.lidos||{};res.lidos.forEach(c=>{db.lidos[c.id]=c.modificado;if(mesclarCert(c))mud.add(c.obraId)});(res.erros||[]).forEach(x=>{const a=novos.find(y=>y.id===x.id);if(a)db.lidos[a.id]=a.modificado});feitos+=res.lidos.length+res.erros.length;fila.push(...res.faltam);save();if(!quieto)barra(`Lendo certificados do Drive… ${Math.min(feitos,total)}/${total}`);
 cadeia=[...mud].reduce((p,id)=>p.then(()=>sync(id)).catch(()=>{}),cadeia);if(mud.size)render(1);return trab()})};
-return Promise.all([trab(),trab(),trab(),trab()]).then(()=>cadeia).then(()=>{db.varredura=r.agora;if(forca)try{localStorage.setItem(K+'-relerVer','4')}catch(e){}save();barra(null);sincRodando=false;render(1);toast(`${total} certificado${total>1?'s':''} lido${total>1?'s':''} do Drive`)})}).catch(e=>{barra(null);sincRodando=false;if(!quieto||/SESSAO|PIN/.test(String(e&&e.message||e)))falha(e)})}
+return Promise.all([trab(),trab(),trab(),trab()]).then(()=>cadeia).then(()=>{if(r.incompleto){save();barra(null);sincRodando=false;render(1);setTimeout(()=>sincCert(tudo,true),5000);return}db.varredura=r.agora;if(forca)try{localStorage.setItem(K+'-relerVer','5')}catch(e){}save();barra(null);sincRodando=false;render(1);toast(`${total} certificado${total>1?'s':''} lido${total>1?'s':''} do Drive`)})}).catch(e=>{barra(null);sincRodando=false;if(!quieto||/SESSAO|PIN/.test(String(e&&e.message||e)))falha(e)})}
 setInterval(()=>{if(GAS&&pronto&&!document.hidden)sincCert(false,true)},90000);
 document.addEventListener('visibilitychange',()=>{if(GAS&&pronto&&!document.hidden&&Date.now()-ultSinc>20000)sincCert(false,true)});
 function mesclarCert(c){if(!c.linhas||!c.linhas.length)return false;let o=db.obras[c.obraId];
@@ -3585,7 +3585,7 @@ if(!GAS){const b=document.createElement('div');b.textContent='MODO TESTE · o qu
 }
 </script>
 <script>/* ---- app instalado: registro, botão "Instalar" e aviso de versão nova ---- */
-(function(){const VER='2026.12.28-3';window.HL_VER=VER;
+(function(){const VER='2026.12.29-2';window.HL_VER=VER;
  const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
  if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(reg=>{
    reg.addEventListener('updatefound',()=>{const n=reg.installing;n&&n.addEventListener('statechange',()=>{if(n.state==='activated'&&navigator.serviceWorker.controller)avisoNovo()})})}).catch(()=>{})}
