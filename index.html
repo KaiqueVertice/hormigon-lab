@@ -1439,7 +1439,7 @@ function baixar(forcar){if(baixando)return;let v2=false;try{v2=localStorage.getI
   api('carregar',!!forcar,(tem&&!forcar&&db.ultCarga)||'').then(r=>{baixando=false;
     const vr=db.varredura,ant=db.obras||{};const nov={};
     for(const id of (r.ids||Object.keys(r.obras))){const srv=r.obras[id],loc=ant[id];
-      if(srv&&!(loc&&(loc.rev||0)>(srv.rev||0)&&!r.parcial))nov[id]=(loc&&(SQ[id]&&SQ[id].run)&&(loc.rev||0)>=(srv.rev||0))?loc:srv;else if(loc)nov[id]=loc}
+      if(srv&&!(loc&&(loc.rev||0)>(srv.rev||0)&&!r.parcial&&!(forcar&&!(SQ[id]&&SQ[id].run))))nov[id]=(loc&&(SQ[id]&&SQ[id].run)&&(loc.rev||0)>=(srv.rev||0))?loc:srv;else if(loc)nov[id]=loc}
     for(const [id,loc] of Object.entries(ant))if(!nov[id]&&!loc.rev)nov[id]=loc;   // obra nova ainda não salva no Drive
     const at=db.obraAtual;db=Object.assign({},r,{obras:nov,varredura:vr,ultCarga:r.agora,obraAtual:nov[at]?at:null});delete db.ids;delete db.parcial;delete db.agora;
     try{localStorage.setItem(K+'-carga','2')}catch(e){}
@@ -3585,7 +3585,7 @@ if(!GAS){const b=document.createElement('div');b.textContent='MODO TESTE · o qu
 }
 </script>
 <script>/* ---- app instalado: registro, botão "Instalar" e aviso de versão nova ---- */
-(function(){const VER='2026.12.29-2';window.HL_VER=VER;
+(function(){const VER='2026.12.30-1';window.HL_VER=VER;
  const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
  if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(reg=>{
    reg.addEventListener('updatefound',()=>{const n=reg.installing;n&&n.addEventListener('statechange',()=>{if(n.state==='activated'&&navigator.serviceWorker.controller)avisoNovo()})})}).catch(()=>{})}
