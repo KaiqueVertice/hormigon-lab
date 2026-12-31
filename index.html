@@ -302,7 +302,11 @@ const ASS='Aparecida';
 function certificado(tpl,obra,folhaId,pt){
   {const f0=obra.folhas.find(x=>x.id===folhaId);if(f0&&f0.cab)obra=Object.assign({},obra,f0.cab,{folhas:obra.folhas,mold:obra.mold})}
   const f=obra.folhas.find(x=>x.id===folhaId),ms=obra.mold.filter(m=>m.folha===folhaId);
-  const cps=[];ms.forEach(m=>m.cps.forEach(c=>cps.push({m,c})));
+  const cps=[];{const vaz=v=>!String(v||'').replace(/[*\s"]/g,'');const blocos=[];
+    ms.forEach(m=>{const b=blocos.find(x=>!(vaz(m.nf)&&vaz(m.hora))&&x.m0.nf===m.nf&&x.m0.data===m.data&&x.m0.hora===m.hora);
+      if(b){b.ms.push(m);if(m.peca&&!b.partes.includes(m.peca))b.partes.push(m.peca)}else blocos.push({m0:m,ms:[m],partes:m.peca?[m.peca]:[]})});
+    blocos.forEach(b=>{const mm=b.ms.length>1?Object.assign({},b.m0,{peca:b.partes.join(' '),partes:b.partes.length>1?b.partes:null}):b.m0;
+      const lista=[];b.ms.forEach(m=>m.cps.forEach(c=>lista.push(c)));lista.sort((x,y)=>(x.idade-y.idade)||(x.n-y.n));lista.forEach(c=>cps.push({m:mm,c}))})}
   if(cps.length>19)throw new Error('Mais de 19 CPs numa folha: o modelo de certificado tem 19 linhas.');
   const usadas=[...new Set(cps.map(x=>x.c.idade))].sort((a,b)=>a-b);
   const C5=usadas.length>4;if(usadas.length>5)throw new Error('O certificado tem até 5 colunas de idade e esta folha usa '+usadas.length+'.');if(C5){tpl=TPL.cert5;if(cps.length>18)throw new Error('Mais de 18 CPs numa folha: o modelo de 5 idades tem 18 linhas.')}const NC=C5?5:4;
@@ -319,9 +323,9 @@ function certificado(tpl,obra,folhaId,pt){
   /* peça comprida: divide em duas linhas (a 2ª linha do par leva o resto), como a equipe faz à mão */
   const parte=(t,k)=>{t=String(t||'');if(t.length<=24)return k?null:t;const ps=[...t.matchAll(/[;,]\s*/g)].map(x=>x.index+x[0].length);if(!ps.length)return k?null:t;
     const cut=ps.reduce((b,i)=>Math.abs(i-t.length/2)<Math.abs(b-t.length/2)?i:b,ps[0]);return k?t.slice(cut).trim():t.slice(0,cut).trim()};
-  cps.forEach(({m,c})=>{const rep=ant&&ant.m===m&&ant.c.idade===c.idade,q='"';const pr=rep&&!ant.rep?parte(m.peca,1):null;
+  cps.forEach(({m,c})=>{const rep=ant&&ant.m===m&&ant.c.idade===c.idade,q='"';const pr=rep&&!ant.rep?(m.partes?m.partes.slice(1).join(' '):parte(m.peca,1)):null;
     const res=cols.map(i=>(i===c.idade&&c.fc!=null)?Number(c.fc).toFixed(1).replace('.',','):'* * *');   // sempre 1 casa, com vírgulawhile(res.length<4)res.push('');
-    linhas.push([c.n,rep?q:m.nf,rep?q:data_(m.data),rep?q:m.hora,rep?q:addDias(m.data,c.idade),rep?q:m.slump,rep?(pr||q):(cps.filter(x=>x.m===m&&x.c.idade===c.idade).length>1?parte(m.peca,0):m.peca)].concat(res));ant={m,c,rep}});
+    linhas.push([c.n,rep?q:m.nf,rep?q:data_(m.data),rep?q:m.hora,rep?q:addDias(m.data,c.idade),rep?q:m.slump,rep?(pr||q):(cps.filter(x=>x.m===m&&x.c.idade===c.idade).length>1?(m.partes?m.partes[0]:parte(m.peca,0)):(m.partes?m.partes[0]:m.peca))].concat(res));ant={m,c,rep}});
   while(linhas.length<(C5?18:19))linhas.push(Array(7+NC).fill(''));
   sh.getRange(C5?'C16:N33':'C16:M34').setValues(linhas);
   sh.getRange(C5?'K35':'J35').setValue(`${ASS}, ${dataLonga(data_(hojeIso()))}`);
@@ -3585,7 +3589,7 @@ if(!GAS){const b=document.createElement('div');b.textContent='MODO TESTE · o qu
 }
 </script>
 <script>/* ---- app instalado: registro, botão "Instalar" e aviso de versão nova ---- */
-(function(){const VER='2026.12.30-1';window.HL_VER=VER;
+(function(){const VER='2026.12.30-2';window.HL_VER=VER;
  const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
  if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(reg=>{
    reg.addEventListener('updatefound',()=>{const n=reg.installing;n&&n.addEventListener('statechange',()=>{if(n.state==='activated'&&navigator.serviceWorker.controller)avisoNovo()})})}).catch(()=>{})}
